@@ -247,7 +247,7 @@ public final class NumberFormatUtil {
     }
 
     private static DecimalFormat getDefaultDecimalFormatter(NumberOptionsBase<?> options) {
-        // Use custom locale from config if set, otherwise use system default
+        // The default follows Minecraft's current language on the client and the JVM locale on dedicated servers.
         Locale locale = NumberFormatConfig.getActiveLocale();
 
         DecimalFormatSymbols symbols = DecimalFormatSymbols.getInstance(locale);

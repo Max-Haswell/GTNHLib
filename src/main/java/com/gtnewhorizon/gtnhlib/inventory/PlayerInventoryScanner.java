@@ -1,8 +1,15 @@
 package com.gtnewhorizon.gtnhlib.inventory;
 
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Set;
+
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.inventory.ContainerPlayer;
 import net.minecraft.inventory.IInventory;
+import net.minecraft.inventory.InventoryCraftResult;
+import net.minecraft.inventory.Slot;
+import net.minecraft.inventory.SlotCrafting;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 
@@ -42,11 +49,24 @@ public final class PlayerInventoryScanner {
         accumulateArray(player.inventory.mainInventory, out);
         accumulateArray(player.inventory.armorInventory, out);
         accumulate(player.inventory.getItemStack(), out); // cursor / held stack
-        if (player.inventoryContainer instanceof ContainerPlayer container) {
-            accumulateInventory(container.craftMatrix, out);
+        if (player.inventoryContainer != null) {
+            scanContainerInventories(player.inventoryContainer.inventorySlots, player.inventory, out);
         }
         if (Mods.BAUBLES) {
             accumulateInventory(BaublesCompat.getBaubles(player), out);
+        }
+    }
+
+    static void scanContainerInventories(List<Slot> slots, IInventory playerInventory, Long2IntMap out) {
+        if (slots == null) return;
+        Set<IInventory> scanned = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (Slot slot : slots) {
+            if (slot == null || slot instanceof SlotCrafting) continue;
+            IInventory inventory = slot.inventory;
+            if (inventory == null || inventory == playerInventory || inventory instanceof InventoryCraftResult) continue;
+            // Nova Inventory and other mods can replace ContainerPlayer's crafting field. The slot API is stable and
+            // each inventory is scanned once even when several slots refer to it.
+            if (scanned.add(inventory)) accumulateInventory(inventory, out);
         }
     }
 

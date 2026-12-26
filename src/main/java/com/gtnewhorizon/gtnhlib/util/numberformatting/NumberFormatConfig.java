@@ -39,8 +39,11 @@ public final class NumberFormatConfig {
     @Config.DefaultString("SCIENTIFIC")
     public static String formatPattern = "SCIENTIFIC";
 
-    @Config.Comment({ "Select the number formatting locale. Choose SYSTEM_DEFAULT to use your operating system locale.",
-            "Each option shows example formatting:", "  SYSTEM_DEFAULT – Use your system language settings",
+    @Config.Comment({ "Select the number formatting locale. MINECRAFT follows the current game language on the client.",
+            "Dedicated servers use the operating system locale. SYSTEM_DEFAULT is kept as a legacy alias for MINECRAFT.",
+            "Choose JVM_DEFAULT to always use the operating system locale. Each option shows example formatting:",
+            "  MINECRAFT      – Use the current Minecraft language (system locale on dedicated servers)",
+            "  JVM_DEFAULT    – Use the operating system language settings",
             "  ENGLISH_US     – 1,234.56 (comma grouping, period decimal)",
             "  RUSSIAN        – 1 234,56 (space grouping, comma decimal)",
             "  GERMAN         – 1.234,56 (period grouping, comma decimal)",
@@ -57,8 +60,8 @@ public final class NumberFormatConfig {
             "  FINNISH        – 1 234,56 (space grouping, comma decimal)",
             "  CZECH          – 1 234,56 (space grouping, comma decimal)",
             "  HUNGARIAN      – 1 234,56 (space grouping, comma decimal)" })
-    @Config.DefaultEnum("SYSTEM_DEFAULT")
-    public static LocaleOption numberFormatLocale = LocaleOption.SYSTEM_DEFAULT;
+    @Config.DefaultEnum("MINECRAFT")
+    public static LocaleOption numberFormatLocale = LocaleOption.MINECRAFT;
 
     @Config.Ignore
     public static ExponentialFormat EXPONENTIAL_FORMAT = ExponentialFormat.SCIENTIFIC;
@@ -84,7 +87,9 @@ public final class NumberFormatConfig {
         NORWEGIAN("Norwegian - 1 234,56", new Locale("no", "NO")),
         FINNISH("Finnish - 1 234,56", new Locale("fi", "FI")),
         CZECH("Czech - 1 234,56", new Locale("cs", "CZ")),
-        HUNGARIAN("Hungarian - 1 234,56", new Locale("hu", "HU"));
+        HUNGARIAN("Hungarian - 1 234,56", new Locale("hu", "HU")),
+        MINECRAFT("Minecraft Language", null),
+        JVM_DEFAULT("Operating System", null);
 
         private final String displayName;
         private final Locale locale;
@@ -99,9 +104,8 @@ public final class NumberFormatConfig {
         }
 
         public Locale getLocale() {
-            if (this == SYSTEM_DEFAULT || locale == null) {
-                return Locale.getDefault(Locale.Category.FORMAT);
-            }
+            if (this == MINECRAFT || this == SYSTEM_DEFAULT) return MinecraftLocale.current();
+            if (this == JVM_DEFAULT || locale == null) return Locale.getDefault(Locale.Category.FORMAT);
             return locale;
         }
 
@@ -137,12 +141,12 @@ public final class NumberFormatConfig {
     }
 
     /**
-     * Checks if a non-system locale override is active. Intended for downstream consumers that want to detect a locale
+     * Checks if an explicit locale override is active. Intended for downstream consumers that want to detect a locale
      * override.
      *
-     * @return true if a locale other than system default is selected
+     * @return true if a locale other than Minecraft or its legacy automatic alias is selected
      */
     public static boolean hasCustomLocale() {
-        return numberFormatLocale != LocaleOption.SYSTEM_DEFAULT;
+        return numberFormatLocale != LocaleOption.MINECRAFT && numberFormatLocale != LocaleOption.SYSTEM_DEFAULT;
     }
 }

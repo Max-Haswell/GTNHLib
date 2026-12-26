@@ -98,6 +98,12 @@ public class ConfigurationManager {
         }
     }
 
+    /**
+     * Writes the current values of registered configuration fields to disk. Update the fields first, then call this
+     * method; editing the .cfg file directly is not necessary. Unregistered classes are logged and skipped.
+     *
+     * @param configClasses Registered classes annotated with {@link Config}
+     */
     public static void save(Class<?>... configClasses) {
         if (configClasses.length == 0) return;
 
@@ -108,6 +114,9 @@ public class ConfigurationManager {
                         () -> new ConfigException("Class " + clazz.getName() + " does not have a @Config annotation!"));
                 final var category = cfg.category().trim().toLowerCase();
                 Configuration rawConfig = configs.get(getConfigKey(cfg));
+                if (rawConfig == null) {
+                    throw new ConfigException("Tried to save non-registered config class: " + clazz.getName());
+                }
                 save(clazz, null, rawConfig, category);
                 savedConfigs.add(rawConfig);
             } catch (IllegalAccessException | ConfigException e) {

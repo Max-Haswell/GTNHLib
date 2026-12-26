@@ -12,7 +12,8 @@ Shared code library for GTNH mods.
 
 - Define configs with the `@Config` annotation on a class. Each field becomes a config option.
 - Set defaults, ranges, comments, and lang keys with field annotations like `@DefaultInt`, `@RangeInt`, and `@Comment`.
-- The library reads, writes, and validates the `.cfg` file for you. No manual `Configuration` calls.
+- The library reads, writes, and validates the `.cfg` file for you. No manual `Configuration` calls. To persist a programmatic change, update the field and call `ConfigurationManager.save(MyConfig.class)`; the class must be registered.
+- Number formatting follows Minecraft's language by default. Choose `JVM_DEFAULT` in the formatting settings to always use the system locale.
 - Mark fields `@Sync` to push server values to clients on connect.
 - Generates a Forge config GUI straight from the annotations.
 

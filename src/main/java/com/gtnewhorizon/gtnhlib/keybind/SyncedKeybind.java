@@ -1,6 +1,10 @@
 package com.gtnewhorizon.gtnhlib.keybind;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.function.Supplier;
@@ -43,7 +47,11 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 public final class SyncedKeybind {
 
     private static final Int2ObjectMap<SyncedKeybind> KEYBINDS = new Int2ObjectOpenHashMap<>();
+    private static final Map<String, List<SyncedKeybind>> NAMED_KEYBINDS = new HashMap<>();
     private static int syncIndex = 0;
+
+    private final int syncId;
+    private final String registrationId;
 
     @SideOnly(Side.CLIENT)
     private KeyBinding keybinding;
@@ -60,24 +68,31 @@ public final class SyncedKeybind {
 
     // Doubly-wrapped supplier for client-side only type
     private SyncedKeybind(Supplier<Supplier<KeyBinding>> keybindingGetter) {
+        this(minecraftRegistrationId(registrationSource()));
         if (FMLCommonHandler.instance().getSide().isClient()) {
             this.keybinding = keybindingGetter.get().get();
         }
-        KEYBINDS.put(syncIndex++, this);
     }
 
     private SyncedKeybind(int keyCode) {
+        this(rawRegistrationId(keyCode));
         if (FMLCommonHandler.instance().getSide().isClient()) {
             this.keyCode = keyCode;
         }
-        KEYBINDS.put(syncIndex++, this);
     }
 
     private SyncedKeybind(String nameKey, String categoryKey, int keyCode) {
+        this(configurableRegistrationId(nameKey, categoryKey));
         if (FMLCommonHandler.instance().getSide().isClient()) {
             this.keybinding = (KeyBinding) createKeyBinding(nameKey, categoryKey, keyCode);
         }
-        KEYBINDS.put(syncIndex++, this);
+    }
+
+    SyncedKeybind(String registrationId) {
+        this.registrationId = registrationId;
+        this.syncId = syncIndex++;
+        KEYBINDS.put(syncId, this);
+        NAMED_KEYBINDS.computeIfAbsent(registrationId, ignored -> new ArrayList<>()).add(this);
     }
 
     /**
@@ -181,6 +196,43 @@ public final class SyncedKeybind {
 
     static SyncedKeybind getFromSyncId(int id) {
         return KEYBINDS.get(id);
+    }
+
+    static List<SyncedKeybind> getFromRegistrationId(String id) {
+        List<SyncedKeybind> keybinds = NAMED_KEYBINDS.get(id);
+        return keybinds == null ? Collections.emptyList() : keybinds;
+    }
+
+    static String getRegistrationId(int id) {
+        SyncedKeybind keybind = KEYBINDS.get(id);
+        return keybind == null ? null : keybind.registrationId;
+    }
+
+    int getSyncId() {
+        return syncId;
+    }
+
+    private static StackTraceElement registrationSource() {
+        // The vanilla API supplies no name and its supplier must not be evaluated on a dedicated server.
+        for (StackTraceElement frame : new Throwable().getStackTrace()) {
+            if (!frame.getClassName().equals(SyncedKeybind.class.getName())) return frame;
+        }
+        return null;
+    }
+
+    static String configurableRegistrationId(String nameKey, String categoryKey) {
+        String name = nameKey == null ? "" : nameKey;
+        String category = categoryKey == null ? "" : categoryKey;
+        return "configurable:" + category.length() + ":" + category + name.length() + ":" + name;
+    }
+
+    static String rawRegistrationId(int keyCode) {
+        return "raw:" + keyCode;
+    }
+
+    static String minecraftRegistrationId(StackTraceElement source) {
+        if (source == null) return "minecraft:unknown";
+        return "minecraft:" + source.getClassName() + "#" + source.getMethodName() + ":" + source.getLineNumber();
     }
 
     // Server-side indirection
