@@ -46,7 +46,7 @@ class PacketKeyDownTest {
     }
 
     @Test
-    void namedIdentityOverridesLegacyIdWhenRegistrationOrderDiffers() {
+    void namedIdentityOverridesLegacyIdWhenRegistrationOrderDiffers() throws IOException {
         AtomicBoolean wrong = new AtomicBoolean();
         AtomicBoolean correct = new AtomicBoolean();
         String id = UUID.randomUUID().toString();
@@ -90,7 +90,7 @@ class PacketKeyDownTest {
     }
 
     @Test
-    void legacyPrefixIsStillReadableAndNewDecoderFallsBackToIt() {
+    void legacyPrefixIsStillReadableAndNewDecoderFallsBackToIt() throws IOException {
         AtomicBoolean activated = new AtomicBoolean();
         SyncedKeybind key = keybind(UUID.randomUUID().toString(), activated);
         Int2BooleanOpenHashMap updates = new Int2BooleanOpenHashMap();
