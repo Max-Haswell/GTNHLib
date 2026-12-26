@@ -6,9 +6,10 @@ plugins {
 
 // Keep v1, v2, ... for tags, archives and the displayed version, but Forge compares a leading v as a qualifier
 // below numeric versions. Its internal mod version must therefore be 1, 2, ... for dependency ranges to work.
-val releaseVersion = version.toString()
-if (releaseVersion.matches(Regex("v[1-9][0-9]*"))) {
-    extra["modVersion"] = releaseVersion.substring(1)
+val releaseVersion = project.version.toString()
+val forgeVersion = if (releaseVersion.matches(Regex("v[1-9][0-9]*"))) releaseVersion.substring(1) else releaseVersion
+if (forgeVersion != releaseVersion) {
+    project.extra["modVersion"] = forgeVersion
 }
 
 minecraft {
@@ -46,10 +47,9 @@ tasks.sourcesJar.configure {
 
 tasks.processResources {
     // The RFB plugin descriptor also needs a Forge-compatible numeric version.
-    val projectVersion = extra["modVersion"].toString()
-    inputs.property("version", projectVersion)
+    inputs.property("version", forgeVersion)
     filesMatching("META-INF/rfb-plugin/*") {
-        expand("version" to projectVersion)
+        expand("version" to forgeVersion)
     }
     // Embed the FalsePatternLib DepLoader bootstrap jar for the static-block bootstrap.
     from(configurations["deploader"]) {
