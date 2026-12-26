@@ -83,16 +83,33 @@ jobs:
 
       - name: Test and build
         if: steps.version.outputs.tag != ''
+        shell: bash
         env:
           VERSION: ${{ steps.version.outputs.tag }}
-        run: ./gradlew --no-daemon --build-cache test assemble
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon --build-cache test assemble 2>&1 | tee "$RUNNER_TEMP/gradle-test.log" || {
+            status=$?
+            python3 - <<'PY'
+          import os
+          import pathlib
+
+          log = pathlib.Path(os.environ['RUNNER_TEMP'], 'gradle-test.log')
+          lines = log.read_text(errors='replace').splitlines()[-25:]
+          message = '\n'.join(lines).replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+          print(f'::error::{message}')
+          PY
+            exit "$status"
+          }
 
       - name: Upload test reports on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-reports
-          path: build/reports/tests/test
+          path: |
+            build/reports/tests/test
+            ${{ runner.temp }}/gradle-test.log
           if-no-files-found: ignore
 
       - name: Verify release artifacts
