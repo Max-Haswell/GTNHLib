@@ -139,7 +139,9 @@ jobs:
           tag = sys.argv[1]
           jar = pathlib.Path('build/libs') / f'GTNHLib-{tag}.jar'
           if not jar.is_file():
-              raise SystemExit(f'Missing main JAR: {jar}')
+              available = ', '.join(sorted(path.name for path in pathlib.Path('build/libs').glob('*.jar')))
+              print(f'::error::Missing main JAR: {jar}; available: {available}')
+              raise SystemExit(1)
           display = internal = rfb = False
           with zipfile.ZipFile(jar) as archive:
               names = set(archive.namelist())
@@ -152,7 +154,8 @@ jobs:
                   output = subprocess.check_output(['javap', '-constants', '-classpath', str(jar), 'com.gtnewhorizon.gtnhlib.Tags'], text=True)
                   internal = f'VERSION = "{tag[1:]}"' in output
           if not (display and internal and rfb):
-              raise SystemExit(f'Version metadata mismatch: display={display}, Forge={internal}, RFB={rfb}')
+              print(f'::error::Version metadata mismatch: display={display}, Forge={internal}, RFB={rfb}; Tags.class present={"com/gtnewhorizon/gtnhlib/Tags.class" in names}')
+              raise SystemExit(1)
           PY
 
       - name: Create tag
