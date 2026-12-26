@@ -47,9 +47,11 @@ tasks.sourcesJar.configure {
 
 tasks.processResources {
     // The RFB plugin descriptor also needs a Forge-compatible numeric version.
-    inputs.property("version", forgeVersion)
+    val projectVersion = project.version.toString()
+    val rfbVersion = if (projectVersion.matches(Regex("v[1-9][0-9]*"))) projectVersion.substring(1) else projectVersion
+    inputs.property("version", rfbVersion)
     filesMatching("META-INF/rfb-plugin/*") {
-        expand("version" to forgeVersion)
+        expand("version" to rfbVersion)
     }
     // Embed the FalsePatternLib DepLoader bootstrap jar for the static-block bootstrap.
     from(configurations["deploader"]) {
