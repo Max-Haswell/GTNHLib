@@ -81,7 +81,27 @@ jobs:
             python3 - <<'PY'
           import os
           import pathlib
+          import xml.etree.ElementTree as ET
 
+          failures = []
+          for report in sorted(pathlib.Path('build/test-results/test').glob('TEST-*.xml')):
+              try:
+                  root = ET.parse(report).getroot()
+              except ET.ParseError:
+                  continue
+              for case in root.findall('testcase'):
+                  failure = case.find('failure')
+                  if failure is None:
+                      failure = case.find('error')
+                  if failure is None:
+                      continue
+                  name = f"{case.get('classname', '')}::{case.get('name', '')}"
+                  detail = failure.get('message') or (failure.text or '').strip()
+                  failures.append(f'{name}\n{detail[:2000]}')
+          if failures:
+              message = '\n\n'.join(failures[:10])
+              message = message.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+              print(f'::error::{message}')
           log = pathlib.Path(os.environ['RUNNER_TEMP'], 'gradle-test.log')
           lines = log.read_text(errors='replace').splitlines()[-25:]
           message = '\n'.join(lines).replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
@@ -97,6 +117,7 @@ jobs:
           name: test-reports
           path: |
             build/reports/tests/test
+            build/test-results/test
             ${{ runner.temp }}/gradle-test.log
           if-no-files-found: ignore
 
