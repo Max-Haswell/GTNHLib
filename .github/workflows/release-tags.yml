@@ -188,6 +188,16 @@ jobs:
             git push origin "refs/tags/$TAG"
           fi
 
+      - name: Generate release notes
+        if: steps.version.outputs.tag != ''
+        shell: bash
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s .github/scripts -p 'test_*.py'
+          python3 .github/scripts/release_notes.py --tag "$TAG" --repository "$GITHUB_REPOSITORY" --server "$GITHUB_SERVER_URL" > "$RUNNER_TEMP/release-notes.md"
+
       - name: Publish GitHub release
         if: steps.version.outputs.publish == 'true'
         shell: bash
@@ -204,7 +214,7 @@ jobs:
             exit 1
           fi
           if gh release view "$TAG" --json tagName >/dev/null 2>&1; then
-            gh release edit "$TAG" --title "$release_title"
+            gh release edit "$TAG" --title "$release_title" --notes-file "$RUNNER_TEMP/release-notes.md"
             gh release upload "$TAG" "$jar" --clobber
             assets=$(gh release view "$TAG" --json assets --jq '.assets[].name')
             while IFS= read -r asset; do
@@ -217,9 +227,4 @@ jobs:
           latest=$(git tag --list 'v[0-9]*' | grep -E '^v[1-9][0-9]*$' | sort -V | tail -n 1 || true)
           latest_flag=--latest=false
           if [[ "$TAG" == "$latest" ]]; then latest_flag=--latest; fi
-          {
-            printf 'Автоматический релиз форка GTNHLib: **%s**.\n\n' "$TAG"
-            printf 'Коммит: [%s](%s/%s/commit/%s)\n\n' "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_SHA"
-            printf 'Тесты и сборка выполнены в GitHub Actions.\n'
-          } > "$RUNNER_TEMP/release-notes.md"
           gh release create "$TAG" --verify-tag --title "$release_title" --notes-file "$RUNNER_TEMP/release-notes.md" "$latest_flag" "$jar"
