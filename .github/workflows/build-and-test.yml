@@ -3,7 +3,7 @@ name: Build and test
 
 on:
   pull_request:
-    branches: [ master, main, release/** ]
+    branches: [ master, main, release/**, v0.12.26 ]
   push:
     branches: [ master, main, release/** ]
 

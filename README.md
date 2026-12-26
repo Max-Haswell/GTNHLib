@@ -1,76 +1,83 @@
 GTNHLib
 =======
 
-🌐 **Languages:** [English](README.md) | [Українська](README_uk.md)
+🌐 **Языки:** [Русский](README.md) | [English](README_en.md) | [Українська](README_uk.md)
 
-## About
+## О библиотеке
 
-Shared code library for GTNH mods.
+Общая библиотека кода для модов GTNH.
 
-## Features
+## Возможности
 
-### Config
+### Настройки
 
-- Define configs with the `@Config` annotation on a class. Each field becomes a config option.
-- Set defaults, ranges, comments, and lang keys with field annotations like `@DefaultInt`, `@RangeInt`, and `@Comment`.
-- The library reads, writes, and validates the `.cfg` file for you. No manual `Configuration` calls.
-- Mark fields `@Sync` to push server values to clients on connect.
-- Generates a Forge config GUI straight from the annotations.
+- Объявляйте настройки с помощью аннотации `@Config` для класса. Каждое поле становится отдельным параметром.
+- Задавайте значения по умолчанию, диапазоны, комментарии и ключи локализации с помощью аннотаций полей, например `@DefaultInt`, `@RangeInt` и `@Comment`.
+- Библиотека самостоятельно читает, записывает и проверяет файл `.cfg`. Вызывать `Configuration` вручную не нужно.
+- Помечайте поля аннотацией `@Sync`, чтобы отправлять значения сервера клиентам при подключении.
+- Графический интерфейс настроек Forge создаётся прямо из аннотаций.
 
-### Events
+### События
 
-- Fires `InventoryChangedEvent` when a player's net item holdings change. Subscribe to `ItemAdded` or `ItemRemoved`, which carry the changed `ItemStack`, a signed delta, and `inventoryCount`, the player's total of that item after the change.
-- Items are matched by type and metadata ignoring NBT, so sorting an inventory fires nothing. Scans run every few ticks (configurable).
-- Fires `PickBlockEvent` when a player middle-clicks a block.
-- Mark a class `@EventBusSubscriber` to auto-register its `@SubscribeEvent` methods. Choose the side and load phase in the annotation. No manual registration needed.
+- `InventoryChangedEvent` вызывается при изменении общего количества предметов у игрока. Подпишитесь на `ItemAdded` или `ItemRemoved`: они передают изменённый `ItemStack`, разницу со знаком и `inventoryCount` — общее количество этого предмета у игрока после изменения.
+- Предметы сопоставляются по типу и метаданным без учёта NBT, поэтому перестановка предметов в инвентаре не вызывает событие. Проверка выполняется каждые несколько игровых тиков (настраивается).
+- `PickBlockEvent` вызывается, когда игрок нажимает средней кнопкой мыши по блоку.
+- Пометьте класс аннотацией `@EventBusSubscriber`, чтобы автоматически регистрировать методы `@SubscribeEvent`. Сторону и этап загрузки можно выбрать в аннотации. Ручная регистрация не нужна.
 
-### Items
+### Предметы
 
-- `ImmutableItemStack` wraps a stack as read-only to prevent accidental mutation.
-- `ItemTransfer` moves items between an `ItemSource` and an `ItemSink` with predicate filters and count limits.
-- Walk any `IInventory` with `InventoryIterator`, including sided slots.
-- The source and sink interfaces abstract pulling and pushing so transfer logic works across any inventory type.
+- `ImmutableItemStack` оборачивает стопку предметов в объект только для чтения, предотвращая случайные изменения.
+- `ItemTransfer` перемещает предметы между `ItemSource` и `ItemSink` с фильтрами-предикатами и ограничениями количества.
+- `InventoryIterator` позволяет перебирать любой `IInventory`, включая слоты, доступные с отдельных сторон.
+- Интерфейсы источника и приёмника абстрагируют извлечение и добавление предметов, поэтому одна и та же логика перемещения работает с любым типом инвентаря.
 
-### Rendering
+### Рендеринг
 
-- Render items with multiple stacked texture layers by implementing `ItemWithTextures`. Register with `TexturedItemRenderer`.
-- `CapturingTesselator` captures render quads off the main thread for batched or async rendering.
-- Helpers for animated tooltips and an above-hotbar HUD message.
+- Для отрисовки предметов с несколькими наложенными текстурными слоями реализуйте `ItemWithTextures` и зарегистрируйте их через `TexturedItemRenderer`.
+- `CapturingTesselator` захватывает четырёхугольники для отрисовки вне основного потока, позволяя выполнять пакетный или асинхронный рендеринг.
+- Есть вспомогательные средства для анимированных подсказок и HUD-сообщений над панелью быстрого доступа.
 
-### Block State
+### Состояния блоков
 
-- Register custom block properties: boolean, int, enum, direction, axis, and orientation.
-- Pack and read property values from block metadata, so blocks behave like modern block states on 1.7.
-- Includes a `blockstate` command to inspect state at a position.
+- Регистрируйте собственные свойства блоков: логические значения, целые числа, перечисления, направления, оси и ориентации.
+- Упаковывайте и считывайте значения свойств из метаданных блока, чтобы использовать современные состояния блоков в версии 1.7.
+- Команда `blockstate` позволяет проверить состояние блока по координатам.
 
-### Commands
+### Команды
 
-- Brigadier command API for modern command parsing, completion, and execution on 1.7.
-- Register custom game rules with `GameRuleRegistry`. The library hooks the vanilla game rules system to notify your rules of changes.
+- API Brigadier для современного разбора, автодополнения и выполнения команд в версии 1.7.
+- Регистрируйте собственные игровые правила через `GameRuleRegistry`. Библиотека подключается к системе игровых правил Minecraft и уведомляет ваши правила об изменениях.
 
-### Teams
+### Команды игроков
 
-- Team management system with roles, membership, and admin commands.
-- Register your own data on a team with `TeamDataRegistry`. The library persists it to disk and syncs it to clients.
+- Система управления командами игроков: роли, участники и административные команды.
+- Регистрируйте собственные данные команды через `TeamDataRegistry`. Библиотека сохраняет их на диск и синхронизирует с клиентами.
 
-### Networking
+### Сетевое взаимодействие
 
-- Send titles, hotbar messages, and view distance to clients.
-- Sync custom player data.
+- Отправляйте клиентам экранные заголовки, сообщения над панелью быстрого доступа и дальность прорисовки.
+- Синхронизируйте собственные данные игроков.
 
-### Utilities
+### Утилиты
 
-- LWJGL3-style `MemoryUtil` and `MemoryStack` backport in the `bytebuf` package.
-- FNV-1a 32 and 64 bit hashing.
-- Math, NBT, JSON, file, direction, and distance helpers.
-- Color types for RGB and HSV.
-- 3D geometry iterators and transforms.
-- Capability provider helpers.
-- Synced keybinds.
-- ASM and bytecode helpers.
-- Mod compatibility checks (Baubles, FalseTweaks, NEI).
-- FastUtil shadow via https://github.com/GTNewHorizons/GTNHExtLib
+- Порт `MemoryUtil` и `MemoryStack` в стиле LWJGL3 в пакете `bytebuf`.
+- 32- и 64-битное хеширование FNV-1a.
+- Вспомогательные средства для математики, NBT, JSON, файлов, направлений и расстояний.
+- Типы цветов RGB и HSV.
+- Итераторы и преобразования 3D-геометрии.
+- Вспомогательные средства для провайдеров возможностей.
+- Синхронизированные назначения клавиш.
+- Вспомогательные средства для ASM и байткода.
+- Проверка совместимости с модами (Baubles, FalseTweaks, NEI).
+- Встраивание FastUtil через https://github.com/GTNewHorizons/GTNHExtLib
 
-## Credits
+## Релизы форка
 
-Configs: Originally by FalsePattern, licensed under LGPL-3.0 in [FalsePatternLib](https://github.com/FalsePattern/FalsePatternLib/tree/master/src/main/java/com/falsepattern/lib/config)
+- Первый релиз этого форка — `v1`; следующие — `v2`, `v3` и т. д. Формат `v1.0.0` не используется.
+- Префикс `v` сохраняется в теге, названии релиза, JAR и отображаемой версии; внутри Forge используется число без префикса (`1`, `2` и т. д.) для совместимости с зависимостями модов.
+- При отправке изменений в поддерживаемые ветки GitHub Actions запускает тесты и сборку, затем публикует JAR-файлы в [Releases](https://github.com/Max-Haswell/GTNHLib/releases).
+- Для локальной сборки с явно заданной версией: `VERSION=v1 ./gradlew build`.
+
+## Благодарности
+
+Настройки: исходный код принадлежит FalsePattern и распространяется по лицензии LGPL-3.0 в [FalsePatternLib](https://github.com/FalsePattern/FalsePatternLib/tree/master/src/main/java/com/falsepattern/lib/config).

@@ -4,6 +4,13 @@ plugins {
     id("me.champeau.jmh") version "0.7.3"
 }
 
+// Keep v1, v2, ... for tags, archives and the displayed version, but Forge compares a leading v as a qualifier
+// below numeric versions. Its internal mod version must therefore be 1, 2, ... for dependency ranges to work.
+val releaseVersion = version.toString()
+if (releaseVersion.matches(Regex("v[1-9][0-9]*"))) {
+    extra["modVersion"] = releaseVersion.substring(1)
+}
+
 minecraft {
     //extraRunJvmArguments.add("-Dgtnhlib.dumpClass=true")
     //extraRunJvmArguments.addAll("-Dlegacy.debugClassLoading=true", "-Dlegacy.debugClassLoadingFiner=true", "-Dlegacy.debugClassLoadingSave=true")
@@ -38,7 +45,8 @@ tasks.sourcesJar.configure {
 }
 
 tasks.processResources {
-    val projectVersion = project.version.toString()
+    // The RFB plugin descriptor also needs a Forge-compatible numeric version.
+    val projectVersion = extra["modVersion"].toString()
     inputs.property("version", projectVersion)
     filesMatching("META-INF/rfb-plugin/*") {
         expand("version" to projectVersion)

@@ -1,7 +1,7 @@
 GTNHLib
 =======
 
-🌐 **Мови:** [English](README.md) | [Українська](README_uk.md)
+🌐 **Мови:** [Русский](README.md) | [English](README_en.md) | [Українська](README_uk.md)
 
 ## Про бібліотеку
 

@@ -185,6 +185,7 @@ public final class PalettizedArray<T> {
         return initialValue;
     }
 
+    /** @throws IndexOutOfBoundsException if {@code index} is outside the array */
     public int get(int index) {
         int stored = readStored(index);
         return palette == null ? stored : palette[stored];
@@ -193,7 +194,8 @@ public final class PalettizedArray<T> {
     /**
      * Returns the resolver's object of the value at {@code index}.
      *
-     * @throws IllegalStateException if the array has no resolver
+     * @throws IndexOutOfBoundsException if {@code index} is outside the array
+     * @throws IllegalStateException     if the array has no resolver
      */
     @Nullable
     @SuppressWarnings("unchecked")
@@ -237,12 +239,14 @@ public final class PalettizedArray<T> {
      * Sets the entry at {@code index} to {@code value}. Returns this array, or a copy with the change when this array
      * doesn't have room for {@code value}.
      *
-     * @throws IllegalArgumentException if {@code value} is negative
+     * @throws IndexOutOfBoundsException if {@code index} is outside the array
+     * @throws IllegalArgumentException  if {@code value} is negative
      */
     public PalettizedArray<T> set(int index, int value) {
         if (value < 0) {
             throw new IllegalArgumentException("Value " + value + " at index " + index + " (expected 0 or more)");
         }
+        checkIndex(index);
         int stored = findOrAdd(value);
         if (stored >= 0) {
             // a single-value array has nothing to write
@@ -497,7 +501,7 @@ public final class PalettizedArray<T> {
     /** Returns the number of words of {@code size} entries of {@code bits}. A 0-bit array has one word. */
     static int countWords(int size, int bits) {
         int valuesPerWord = countValuesPerWord(size, bits);
-        return (size + valuesPerWord - 1) / valuesPerWord;
+        return size == 0 ? 0 : 1 + (size - 1) / valuesPerWord;
     }
 
     // a single-value array has 0 bits and one word that holds every entry, so a read of it doesn't branch
@@ -505,7 +509,14 @@ public final class PalettizedArray<T> {
         return bits == 0 ? Math.max(size, 1) : Long.SIZE / bits;
     }
 
+    private void checkIndex(int index) {
+        if (index < 0 || index >= size) {
+            throw new IndexOutOfBoundsException("Index " + index + " (expected 0 to " + (size - 1) + ")");
+        }
+    }
+
     private int readStored(int index) {
+        checkIndex(index);
         return (int) (words[index >>> wordShift] >>> ((index & indexMask) << bitsShift)) & mask;
     }
 

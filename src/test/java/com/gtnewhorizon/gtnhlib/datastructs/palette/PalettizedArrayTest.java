@@ -197,6 +197,59 @@ class PalettizedArrayTest {
         assertArrayEquals(new int[SECTION_SIZE], readValues(array, SECTION_SIZE));
     }
 
+    @Test
+    void entryIndicesAreCheckedInAllRepresentations() {
+        for (int size : new int[] { 1, 3, 65 }) {
+            PalettizedArray<Integer> single = new PalettizedArray<>(size, 7, Integer::valueOf);
+            int[] values = new int[size];
+            Arrays.fill(values, 7);
+            if (size > 1) values[size - 1] = 8;
+            PalettizedArray<Integer> packed = size == 1
+                    ? PalettizedArray.restore(size, 1, new int[] { 7, 8 }, new int[] { 0, 0 }, Integer::valueOf)
+                    : PalettizedArray.copyOf(values, Integer::valueOf);
+            for (int index : new int[] { Integer.MIN_VALUE, -1, size, size + 1, Integer.MAX_VALUE }) {
+                for (PalettizedArray<Integer> array : Arrays.asList(single, packed)) {
+                    assertThrows(IndexOutOfBoundsException.class, () -> array.get(index));
+                    assertThrows(IndexOutOfBoundsException.class, () -> array.getObject(index));
+                    assertThrows(IndexOutOfBoundsException.class, () -> array.set(index, 7));
+                    assertThrows(IndexOutOfBoundsException.class, () -> array.set(index, 9));
+                }
+            }
+            assertEquals(1, single.getPaletteSize());
+            assertEquals(2, packed.getPaletteSize());
+            assertEquals(7, single.get(size - 1));
+            assertEquals(size == 1 ? 7 : 8, packed.get(size - 1));
+        }
+
+        int[] distinct = new int[257];
+        for (int i = 0; i < distinct.length; i++) distinct[i] = i;
+        PalettizedArray<Integer> direct = PalettizedArray.copyOf(distinct, Integer::valueOf);
+        assertEquals(0, direct.getPaletteSize());
+        assertThrows(IndexOutOfBoundsException.class, () -> direct.get(distinct.length));
+        assertThrows(IndexOutOfBoundsException.class, () -> direct.getObject(distinct.length));
+        assertThrows(IndexOutOfBoundsException.class, () -> direct.set(distinct.length, 1));
+        assertEquals(256, direct.get(distinct.length - 1));
+    }
+
+    @Test
+    void wordCountDoesNotOverflowForLargeSingleValueArrays() {
+        assertEquals(0, PalettizedArray.countWords(0, 8));
+        assertEquals(1, PalettizedArray.countWords(Integer.MAX_VALUE, 0));
+        PalettizedArray<Integer> array = new PalettizedArray<>(Integer.MAX_VALUE, 7, Integer::valueOf);
+        assertEquals(7, array.get(Integer.MAX_VALUE - 1));
+        assertThrows(IndexOutOfBoundsException.class, () -> array.get(-1));
+    }
+
+    @Test
+    void invalidWritesDoNotChangePaletteOrPadding() {
+        PalettizedArray<Integer> array = PalettizedArray.copyOf(new int[] { 7, 8, 7 }, Integer::valueOf);
+        assertThrows(IndexOutOfBoundsException.class, () -> array.set(3, 8));
+        assertThrows(IndexOutOfBoundsException.class, () -> array.set(63, 9));
+        assertEquals(2, array.getPaletteSize());
+        assertEquals(1, array.countEntriesWithIndex(1));
+        assertArrayEquals(new int[] { 2, 1 }, array.countEntriesPerIndex());
+    }
+
     /**
      * The constructor rejects a negative value. {@link PalettizedArray#getObject} and
      * {@link PalettizedArray#getPaletteObject} throw when the array has no resolver.
