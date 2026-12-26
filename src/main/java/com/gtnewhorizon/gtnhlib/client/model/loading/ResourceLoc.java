@@ -5,6 +5,8 @@ import static com.gtnewhorizon.gtnhlib.core.GTNHLibCore.MODEL_LOGGER;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 import java.util.function.Supplier;
 
@@ -35,9 +37,9 @@ public interface ResourceLoc<T> {
                     jsonPath);
         }
 
-        try {
-            final InputStream is = Minecraft.getMinecraft().getResourceManager().getResource(jsonPath).getInputStream();
-            return gson.fromJson(new InputStreamReader(is), clazz());
+        try (InputStream is = Minecraft.getMinecraft().getResourceManager().getResource(jsonPath).getInputStream();
+                Reader reader = new InputStreamReader(is, StandardCharsets.UTF_8)) {
+            return gson.fromJson(reader, clazz());
         } catch (JsonException | JsonParseException e) {
             MODEL_LOGGER.error("Failed to parse {}:{}", owner(), jsonPath.getResourcePath(), e);
         } catch (IOException e) {

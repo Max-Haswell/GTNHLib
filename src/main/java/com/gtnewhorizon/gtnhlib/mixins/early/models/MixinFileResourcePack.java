@@ -4,10 +4,7 @@ import static com.gtnewhorizon.gtnhlib.core.GTNHLibCore.MODEL_LOGGER;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.io.Reader;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
@@ -22,10 +19,9 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import com.gtnewhorizon.gtnhlib.GTNHLibConfig;
 import com.gtnewhorizon.gtnhlib.client.model.loading.ModelResourcePack;
+import com.gtnewhorizon.gtnhlib.client.model.loading.ModelResourcePackUtil;
 import com.gtnewhorizon.gtnhlib.client.model.loading.RPInfo;
 import com.gtnewhorizon.gtnhlib.client.model.unbaked.JSONModel;
 import com.llamalad7.mixinextras.expression.Definition;
@@ -48,6 +44,9 @@ public abstract class MixinFileResourcePack extends AbstractResourcePack impleme
 
     @Override
     public RPInfo nhlib$gatherModelInfo(Function<Reader, JSONModel> jsonParser) {
+        if (nhlib$getPackFormat() < ModelResourcePackUtil.MIN_MODEL_PACK_FORMAT) {
+            return new RPInfo(ObjectLists.emptyList(), ObjectLists.emptyList());
+        }
         List<String> textures;
         final var models = new ArrayList<String>();
 
@@ -55,16 +54,13 @@ public abstract class MixinFileResourcePack extends AbstractResourcePack impleme
             var zip = getResourcePackZipFile();
             var jsons = zip.stream().filter(ze -> {
                 final var name = ze.getName();
-                final var parts = name.split("/");
-
-                // If it's a blockstate file, record the block and move on
-                if (parts.length < 4) return false;
-                if (ze.isDirectory()) return false;
-                if (!name.endsWith(".json")) return false;
-                if (parts[2].equals("blockstates")) { // file is assets/<domain>/blockstates/someblock.json
-                    models.add(parts[1] + ":" + parts[3].split("\\.")[0]);
+                if (ze.isDirectory() || !ModelResourcePackUtil.isModelResource(name)) return false;
+                String block = ModelResourcePackUtil.getModeledBlock(name);
+                if (block != null) {
+                    models.add(block);
                     return false;
-                } else return parts[2].equals("models"); // file is assets/<domain>/models/someblock.json
+                }
+                return true;
             }).map(ze -> {
                 try {
                     return zip.getInputStream(ze);
@@ -85,12 +81,20 @@ public abstract class MixinFileResourcePack extends AbstractResourcePack impleme
     }
 
     @Unique
-    private static final int PACK_FORMAT_MC_13_X = 4;
-    @Unique
-    private static final String METADATA_FILE = "pack.mcmeta";
+    private int nhlib$packFormat = -1;
 
     @Unique
-    private int nhlib$packFormat = -1;
+    private int nhlib$getPackFormat() {
+        if (nhlib$packFormat == -1) {
+            try {
+                nhlib$packFormat = ModelResourcePackUtil
+                        .readPackFormat(getInputStreamByName(ModelResourcePackUtil.METADATA_FILE));
+            } catch (IOException e) {
+                nhlib$packFormat = 1;
+            }
+        }
+        return nhlib$packFormat;
+    }
 
     /// Block old resourcepacks from loading blockstates or models.
     /// @return True if the resource SHOULDN'T load, false if it SHOULD.
@@ -99,52 +103,20 @@ public abstract class MixinFileResourcePack extends AbstractResourcePack impleme
     @ModifyExpressionValue(method = "getInputStreamByName", at = @At(value = "MIXINEXTRAS:EXPRESSION"))
     private boolean nhlib$blockOldModels(boolean original, @Local(argsOnly = true) String resource) {
         // Return the default for the metadata, or getting it below will infinitely recurse.
-        if (original || METADATA_FILE.equals(resource)) return original;
+        if (original || ModelResourcePackUtil.METADATA_FILE.equals(resource)) return original;
+        if (!ModelResourcePackUtil.isModelResource(resource)) return false;
 
-        // Not a JSON model or blockstate
-        if (!resource.endsWith(".json") || !resource.startsWith("assets/")) return false;
-
-        int firstSlash = 6; // Index of slash after "assets"
-        int secondSlash = resource.indexOf('/', firstSlash + 1);
-        if (secondSlash == -1 || !resource.startsWith("blockstates/", secondSlash + 1)) return false;
-
-        // This song and dance is needed because some calls to getInputStreamByName expect it to never fail,
-        // since they're referring to resources bundled in jars. So while the original has a checked exception, we can't
-        // rely on everyone checking it.
-        if (this.nhlib$packFormat == -1) {
-            try (InputStream is = getInputStreamByName(METADATA_FILE)) {
-                if (is != null) {
-                    JsonObject json = new JsonParser().parse(new InputStreamReader(is, StandardCharsets.UTF_8))
-                            .getAsJsonObject();
-                    if (json.has("pack")) {
-                        JsonObject packObj = json.getAsJsonObject("pack");
-                        if (packObj.has("pack_format")) {
-                            this.nhlib$packFormat = packObj.get("pack_format").getAsInt();
-                        }
-                    }
-                }
-            } catch (Exception e) {
-                // If the above fails, pack metadata is null and thus format is assumed to be 1 (i.e. old).
-            }
-
-            if (this.nhlib$packFormat == -1) {
-                this.nhlib$packFormat = 1;
-            }
-        }
-
-        if (this.nhlib$packFormat < PACK_FORMAT_MC_13_X) {
+        int format = nhlib$getPackFormat();
+        if (format < ModelResourcePackUtil.MIN_MODEL_PACK_FORMAT) {
             if (GTNHLibConfig.enableModelDebugLogs) {
                 MODEL_LOGGER.warn(
                         "Rejecting valid model at {} because its pack.mcmeta format is too old (is {}, must be >={})",
                         resource,
-                        this.nhlib$packFormat,
-                        PACK_FORMAT_MC_13_X);
+                        format,
+                        ModelResourcePackUtil.MIN_MODEL_PACK_FORMAT);
             }
-
-            // Reject it if it's too old.
             return true;
-        } else {
-            return false;
         }
+        return false;
     }
 }

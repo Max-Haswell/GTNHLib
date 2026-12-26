@@ -6,6 +6,7 @@ import static java.nio.file.Files.walk;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
+import java.io.IOException;
 import java.io.Reader;
 import java.nio.file.FileVisitOption;
 import java.util.ArrayList;
@@ -16,8 +17,10 @@ import net.minecraft.client.resources.AbstractResourcePack;
 import net.minecraft.client.resources.FolderResourcePack;
 
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 
 import com.gtnewhorizon.gtnhlib.client.model.loading.ModelResourcePack;
+import com.gtnewhorizon.gtnhlib.client.model.loading.ModelResourcePackUtil;
 import com.gtnewhorizon.gtnhlib.client.model.loading.RPInfo;
 import com.gtnewhorizon.gtnhlib.client.model.unbaked.JSONModel;
 
@@ -31,8 +34,14 @@ public abstract class MixinFolderResourcePack extends AbstractResourcePack imple
         super(folder);
     }
 
+    @Unique
+    private int nhlib$packFormat = -1;
+
     @Override
     public RPInfo nhlib$gatherModelInfo(Function<Reader, JSONModel> jsonParser) {
+        if (nhlib$getPackFormat() < ModelResourcePackUtil.MIN_MODEL_PACK_FORMAT) {
+            return new RPInfo(ObjectLists.emptyList(), ObjectLists.emptyList());
+        }
         List<String> textures;
         final var models = new ArrayList<String>();
 
@@ -42,21 +51,16 @@ public abstract class MixinFolderResourcePack extends AbstractResourcePack imple
             // 2) Collect InputStreams from the model files, and pass those on for further analysis
             final var jsons = files.filter(path -> {
                 // Get the relative path
-                final var relPath = resourcePackFile.toPath().relativize(path);
+                final var relPath = resourcePackFile.toPath().relativize(path).toString()
+                        .replace(File.separatorChar, '/');
+                if (!path.toFile().isFile() || !ModelResourcePackUtil.isModelResource(relPath)) return false;
 
-                // Make sure it's long enough (assets/<namespace>/models/something.json), make sure the subnamespace is
-                // "models", make sure it's a file, and make sure it's a JSON
-                if (relPath.getNameCount() < 4) return false;
-                if (!path.toFile().isFile()) return false;
-
-                final var filename = path.getFileName().toString();
-                if (!filename.endsWith(".json")) return false;
-
-                final var subdomain = relPath.getName(2).toString();
-                if (subdomain.equals("blockstates")) {
-                    models.add(relPath.getName(1) + ":" + filename.split("\\.")[0]);
+                String block = ModelResourcePackUtil.getModeledBlock(relPath);
+                if (block != null) {
+                    models.add(block);
                     return false;
-                } else return subdomain.equals("models");
+                }
+                return true;
             }).map(p -> {
                 try {
                     return new FileInputStream(p.toFile());
@@ -74,5 +78,18 @@ public abstract class MixinFolderResourcePack extends AbstractResourcePack imple
         }
 
         return new RPInfo(textures, models);
+    }
+
+    @Unique
+    private int nhlib$getPackFormat() {
+        if (nhlib$packFormat == -1) {
+            try {
+                nhlib$packFormat = ModelResourcePackUtil
+                        .readPackFormat(getInputStreamByName(ModelResourcePackUtil.METADATA_FILE));
+            } catch (IOException e) {
+                nhlib$packFormat = 1;
+            }
+        }
+        return nhlib$packFormat;
     }
 }

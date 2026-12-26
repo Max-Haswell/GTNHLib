@@ -1,8 +1,11 @@
 package com.gtnewhorizon.gtnhlib.client.model.loading;
 
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -18,11 +21,15 @@ public interface ModelResourcePack {
     default List<String> nhlib$getReferencedTextures(Stream<? extends InputStream> files,
             Function<Reader, JSONModel> jsonParser) {
         return files.flatMap(is -> {
-            final var model = jsonParser.apply(new InputStreamReader(is));
-            return model.getTextures().values().stream().filter(v -> {
-                // Ignore texture variables
-                return !v.startsWith("#");
-            });
+            try (Reader reader = new InputStreamReader(is, StandardCharsets.UTF_8)) {
+                final var model = jsonParser.apply(reader);
+                return model.getTextures().values().stream().filter(v -> {
+                    // Ignore texture variables
+                    return !v.startsWith("#");
+                });
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
         }).collect(Collectors.toList());
     }
 }

@@ -25,7 +25,7 @@ import com.gtnewhorizon.gtnhlib.client.model.state.MultipartState.Case.MultiCon;
 import com.gtnewhorizon.gtnhlib.client.model.state.MultipartState.Case.StateCon;
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
 
@@ -51,7 +51,7 @@ public class StateDeserializer implements JsonDeserializer<StateModelMap> {
         final var variants = root.getAsJsonObject("variants");
 
         var entries = variants.entrySet();
-        var map = new Object2ObjectOpenHashMap<StateMatch, ObjectList<Weighted<JSONVariant>>>(entries.size());
+        var map = new Object2ObjectLinkedOpenHashMap<StateMatch, ObjectList<Weighted<JSONVariant>>>(entries.size());
 
         entries.forEach(v -> {
             var match = v.getKey();
