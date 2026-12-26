@@ -1,12 +1,14 @@
 package com.gtnewhorizon.gtnhlib.concurrent;
 
+import java.util.Objects;
 import java.util.concurrent.locks.StampedLock;
 
 import it.unimi.dsi.fastutil.Function;
 import it.unimi.dsi.fastutil.objects.Object2ReferenceLinkedOpenHashMap;
 
 /**
- * Borrowed from ModernFix, because 7.10 can't embed models in blocks easily
+ * Bounded, thread-safe least-recently-used cache borrowed from ModernFix, because 7.10 can't embed models in blocks
+ * easily.
  */
 public class ThreadsafeCache<K, V> {
 
@@ -15,8 +17,10 @@ public class ThreadsafeCache<K, V> {
     private final StampedLock lock = new StampedLock();
     private final Function<K, V> modelRetriever;
     private final boolean allowNulls;
+    private long generation;
 
     public ThreadsafeCache(int size, Function<K, V> modelRetriever, boolean allowNulls) {
+        if (size < 1) throw new IllegalArgumentException("Cache size must be positive");
         this.size = size;
         this.modelRetriever = modelRetriever;
         this.allowNulls = allowNulls;
@@ -26,55 +30,55 @@ public class ThreadsafeCache<K, V> {
         long stamp = lock.writeLock();
         try {
             cache.clear();
-        } finally {
-            lock.unlock(stamp);
-        }
-    }
-
-    private boolean needToPopulate(K state) {
-        long stamp = lock.readLock();
-        try {
-            return !cache.containsKey(state);
-        } finally {
-            lock.unlock(stamp);
-        }
-    }
-
-    private V getModelFromCache(K state) {
-        long stamp = lock.readLock();
-        try {
-            return cache.get(state);
+            generation++;
         } finally {
             lock.unlock(stamp);
         }
     }
 
     private V cacheModel(K state) {
+        long stamp = lock.readLock();
+        long currentGeneration = generation;
+        lock.unlock(stamp);
         V model = modelRetriever.apply(state);
-
-        // Lock and modify our local, faster cache
-        long stamp = lock.writeLock();
-
+        stamp = lock.writeLock();
         try {
-            cache.putAndMoveToFirst(state, model);
-            // TODO: choose less arbitrary number
-            if (cache.size() >= size) {
-                cache.removeLast();
+            // Another caller may have filled this entry while the retriever was running.
+            if (cache.containsKey(state)) return cache.getAndMoveToFirst(state);
+            if (currentGeneration == generation && (model != null || allowNulls)) {
+                cache.putAndMoveToFirst(state, model);
+                if (cache.size() > size) cache.removeLast();
+            }
+            return model;
+        } finally {
+            lock.unlock(stamp);
+        }
+    }
+
+    public V get(K key) {
+        long stamp = lock.readLock();
+        boolean hit = false;
+        V model = null;
+        try {
+            if (cache.containsKey(key)) {
+                model = cache.get(key);
+                if (model != null || allowNulls) {
+                    hit = true;
+                    if (Objects.equals(cache.firstKey(), key)) return model;
+                }
             }
         } finally {
             lock.unlock(stamp);
         }
 
-        return model;
-    }
-
-    public V get(K key) {
-        V model = getModelFromCache(key);
-
-        if (model == null && (!allowNulls || needToPopulate(key))) {
-            model = cacheModel(key);
+        if (hit) {
+            stamp = lock.writeLock();
+            try {
+                if (cache.containsKey(key)) return cache.getAndMoveToFirst(key);
+            } finally {
+                lock.unlock(stamp);
+            }
         }
-
-        return model;
+        return cacheModel(key);
     }
 }
