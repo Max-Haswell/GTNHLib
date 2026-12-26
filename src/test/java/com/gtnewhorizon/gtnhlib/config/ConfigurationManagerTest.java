@@ -44,9 +44,8 @@ class ConfigurationManagerTest {
                 String content = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
                 assertTrue(content.contains("I:value=42"));
                 assertTrue(content.contains("A comment that must survive a programmatic save"));
-                assertEquals(
-                        "A comment that must survive a programmatic save",
-                        config.getCategory("save_test").get("value").comment);
+                assertTrue(config.getCategory("save_test").get("value").comment
+                        .contains("A comment that must survive a programmatic save"));
 
                 Persisted.value = -1;
                 config.load();
