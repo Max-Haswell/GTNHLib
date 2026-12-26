@@ -46,6 +46,7 @@ public class Team {
             return true;
         }
 
+        if (newName != null && newName.equals(teamName)) return true;
         if (TeamManager.isTeamNameValid(newName)) {
             this.teamName = newName;
             markDirty();

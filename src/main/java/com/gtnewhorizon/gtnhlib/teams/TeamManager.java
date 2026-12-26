@@ -104,10 +104,10 @@ public class TeamManager {
         team.initializeData(TeamDataRegistry.getRegisteredKeys().toArray(new String[0]));
         team.addOwner(playerUuid);
         PLAYER_TEAM_CACHE.put(playerUuid, team);
-        MinecraftForge.EVENT_BUS.post(new TeamCreateEvent(team, playerUuid));
         TEAMS.add(team);
         TEAM_MAP.put(team.getTeamId(), team);
         team.markDirty();
+        MinecraftForge.EVENT_BUS.post(new TeamCreateEvent(team, playerUuid));
         return team;
     }
 
@@ -202,7 +202,7 @@ public class TeamManager {
     }
 
     /**
-     * Adds a team, but only if the same team (same name, same owners and same members) does not already exist.
+     * Adds a team, but only if its ID and the combination of name, owners and members do not already exist.
      *
      * @param team Team to be added.
      * @return True if a new team was added, false if this is a duplication of an existing team.
@@ -211,6 +211,7 @@ public class TeamManager {
      *         singleplayer.
      */
     public static boolean addTeamDeduplicated(Team team) {
+        if (TEAM_MAP.containsKey(team.getTeamId())) return false;
         for (Team otherTeam : TEAMS) {
             if (team.getTeamName().equals(otherTeam.getTeamName()) && team.getOwners().equals(otherTeam.getOwners())
                     && team.getMembers().equals(otherTeam.getMembers())) {

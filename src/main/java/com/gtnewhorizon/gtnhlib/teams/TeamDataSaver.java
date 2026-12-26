@@ -1,8 +1,8 @@
 package com.gtnewhorizon.gtnhlib.teams;
 
 import java.io.File;
-import java.io.FileReader;
 import java.io.IOException;
+import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Map;
@@ -32,7 +32,7 @@ public class TeamDataSaver {
 
     private File saveDir;
 
-    private TeamDataSaver(File saveDir) {
+    TeamDataSaver(File saveDir) {
         this.saveDir = saveDir;
         saveDir.mkdir();
         loadFromFiles();
@@ -76,7 +76,7 @@ public class TeamDataSaver {
         if (files == null) return;
         for (File file : files) {
             if (file.isFile()) {
-                try (FileReader reader = new FileReader(file)) {
+                try (Reader reader = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8)) {
                     JsonObject obj = GSON.fromJson(reader, JsonObject.class);
                     Team team = loadFromNBT((NBTTagCompound) NBTJson.toNbt(obj));
                     TeamManager.addTeamDeduplicated(team);
@@ -126,7 +126,7 @@ public class TeamDataSaver {
         return team;
     }
 
-    private void saveToFiles() {
+    void saveToFiles() {
         if (!saveDir.exists() && !saveDir.mkdir()) {
             GTNHLib.error("Unable to save all teams, unable to create directory: " + saveDir);
             return;
@@ -149,16 +149,22 @@ public class TeamDataSaver {
             }
         }
 
-        for (UUID removedTeam : TeamManager.REMOVED_TEAMS) {
+        deleteRemovedTeams(saveDir);
+    }
+
+    static void deleteRemovedTeams(File directory) {
+        var iterator = TeamManager.REMOVED_TEAMS.iterator();
+        while (iterator.hasNext()) {
+            UUID removedTeam = iterator.next();
             String fileName = removedTeam + ".json";
-            File deleteFile = new File(saveDir, fileName);
+            File deleteFile = new File(directory, fileName);
             try {
                 Files.deleteIfExists(deleteFile.toPath());
+                iterator.remove();
             } catch (IOException e) {
                 GTNHLib.LOG.error("Unable to delete team {}", fileName, e);
             }
         }
-        TeamManager.REMOVED_TEAMS.clear();
     }
 
     private NBTTagCompound writeToNBT(Team team) {
