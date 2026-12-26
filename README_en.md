@@ -74,7 +74,7 @@ Shared code library for GTNH mods.
 
 - This fork starts at `v1`; subsequent versions are `v2`, `v3`, etc. The `v1.0.0` format is not used.
 - The `v` prefix is kept in the tag, release name, JAR and displayed version; Forge uses the numeric equivalent (`1`, `2`, etc.) internally for mod dependency compatibility.
-- Pushing to supported branches runs tests and builds on GitHub Actions, then publishes JARs to [Releases](https://github.com/Max-Haswell/GTNHLib/releases).
+- Pushing to supported branches runs tests and builds on GitHub Actions, then publishes only the main JAR to [Releases](https://github.com/Max-Haswell/GTNHLib/releases): `GTNHLib-v1.jar`, `GTNHLib-v2.jar`, etc. API, dev and source JARs are not published.
 - To build locally with an explicit version: `VERSION=v1 ./gradlew build`.
 
 ## Credits
