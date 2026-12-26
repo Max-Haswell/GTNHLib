@@ -4,6 +4,7 @@ import static com.gtnewhorizon.gtnhlib.core.GTNHLibCore.MODEL_LOGGER;
 
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.util.IIcon;
+import net.minecraft.util.ResourceLocation;
 
 /// This class exist to inject textures into one or more atlases, even if they were never intended to be there.
 public class TexHelper {
@@ -16,7 +17,8 @@ public class TexHelper {
             return icon;
         }
 
-        bCT.nhlib$setHasBase(false);
+        final boolean hasFolder = new ResourceLocation(texture).getResourcePath().indexOf('/') >= 0;
+        bCT.nhlib$setHasBase(!hasFolder);
         return icon;
     }
 

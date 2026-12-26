@@ -1,15 +1,18 @@
+import org.gradle.jvm.tasks.Jar
 
 plugins {
     id("com.gtnewhorizons.gtnhconvention")
     id("me.champeau.jmh") version "0.7.3"
 }
 
-// Keep v1, v2, ... for tags, archives and the displayed version, but Forge compares a leading v as a qualifier
-// below numeric versions. Its internal mod version must therefore be 1, 2, ... for dependency ranges to work.
+// Keep Git-derived v1, v2, ... for archive names, but use the mod's semantic version everywhere else.
 val releaseVersion = project.version.toString()
-val forgeVersion = if (releaseVersion.matches(Regex("v[1-9][0-9]*"))) releaseVersion.substring(1) else releaseVersion
-if (forgeVersion != releaseVersion) {
-    project.extra["modVersion"] = forgeVersion
+val modVersion = providers.gradleProperty("modVersion").get()
+project.version = modVersion
+project.extra["modVersion"] = modVersion
+
+tasks.withType<Jar>().configureEach {
+    archiveVersion.set(releaseVersion)
 }
 
 minecraft {
@@ -46,9 +49,8 @@ tasks.sourcesJar.configure {
 }
 
 tasks.processResources {
-    // The RFB plugin descriptor also needs a Forge-compatible numeric version.
-    val projectVersion = project.version.toString()
-    val rfbVersion = if (projectVersion.matches(Regex("v[1-9][0-9]*"))) projectVersion.substring(1) else projectVersion
+    // The RFB plugin descriptor uses the same semantic version as Forge.
+    val rfbVersion = project.version.toString()
     inputs.property("version", rfbVersion)
     filesMatching("META-INF/rfb-plugin/*") {
         expand("version" to rfbVersion)
@@ -78,6 +80,8 @@ tasks.test {
 }
 
 tasks.shadowJar {
+    // RFG adds the generated Tags to jar, but ShadowJar is the public artifact's input.
+    from(sourceSets["injectedTags"].output)
     into("META-INF/versions/17") {
         from(main17.output)
     }
