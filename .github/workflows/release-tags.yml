@@ -196,6 +196,7 @@ jobs:
           TAG: ${{ steps.version.outputs.tag }}
         run: |
           set -euo pipefail
+          release_title="GTNHLib - $TAG"
           asset_name="GTNHLib-$TAG.jar"
           jar="build/libs/$asset_name"
           if [[ ! -f "$jar" ]]; then
@@ -203,6 +204,7 @@ jobs:
             exit 1
           fi
           if gh release view "$TAG" --json tagName >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "$release_title"
             gh release upload "$TAG" "$jar" --clobber
             assets=$(gh release view "$TAG" --json assets --jq '.assets[].name')
             while IFS= read -r asset; do
@@ -220,4 +222,4 @@ jobs:
             printf 'Коммит: [%s](%s/%s/commit/%s)\n\n' "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_SHA"
             printf 'Тесты и сборка выполнены в GitHub Actions.\n'
           } > "$RUNNER_TEMP/release-notes.md"
-          gh release create "$TAG" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/release-notes.md" "$latest_flag" "$jar"
+          gh release create "$TAG" --verify-tag --title "$release_title" --notes-file "$RUNNER_TEMP/release-notes.md" "$latest_flag" "$jar"
