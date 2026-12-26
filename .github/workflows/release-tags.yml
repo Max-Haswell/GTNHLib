@@ -34,32 +34,10 @@ jobs:
         env:
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
-          COMMIT_MESSAGE: ${{ github.event.head_commit.message || '' }}
         run: |
           set -euo pipefail
-          publish=true
-          if [[ "$REF_TYPE" == tag ]]; then
-            if [[ ! "$REF_NAME" =~ ^v[1-9][0-9]*$ ]]; then
-              echo "Ignoring tag $REF_NAME: fork releases use v1, v2, ..."
-              exit 0
-            fi
-            tag="$REF_NAME"
-          elif [[ "$COMMIT_MESSAGE" == *"[skip release]"* ]]; then
-            tag=$(git tag --list 'v[0-9]*' | grep -E '^v[1-9][0-9]*$' | sort -V | tail -n 1 || true)
-            if [[ -z "$tag" ]]; then
-              echo '::error::Cannot validate a skipped release without an existing fork tag'
-              exit 1
-            fi
-            publish=false
-          else
-            tag=$(git tag --points-at HEAD --list 'v[0-9]*' | grep -E '^v[1-9][0-9]*$' | sort -V | tail -n 1 || true)
-            if [[ -z "$tag" ]]; then
-              latest=$(git tag --list 'v[0-9]*' | grep -E '^v[1-9][0-9]*$' | sed 's/^v//' | sort -n | tail -n 1 || true)
-              tag="v$(( ${latest:-0} + 1 ))"
-            fi
-          fi
+          tag=$(python3 .github/scripts/release_version.py --ref-type "$REF_TYPE" --ref-name "$REF_NAME" --commit "$GITHUB_SHA")
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "publish=$publish" >> "$GITHUB_OUTPUT"
 
       - name: Determine Gradle daemon JDK
         id: java
@@ -170,7 +148,7 @@ jobs:
           PY
 
       - name: Create tag
-        if: steps.version.outputs.publish == 'true'
+        if: steps.version.outputs.tag != ''
         shell: bash
         env:
           TAG: ${{ steps.version.outputs.tag }}
@@ -199,7 +177,7 @@ jobs:
           python3 .github/scripts/release_notes.py --tag "$TAG" --repository "$GITHUB_REPOSITORY" --server "$GITHUB_SERVER_URL" > "$RUNNER_TEMP/release-notes.md"
 
       - name: Publish GitHub release
-        if: steps.version.outputs.publish == 'true'
+        if: steps.version.outputs.tag != ''
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}

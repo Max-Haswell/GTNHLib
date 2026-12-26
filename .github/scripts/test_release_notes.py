@@ -73,6 +73,22 @@ class ReleaseNotesTest(unittest.TestCase):
         )
         self.assertEqual(release_notes.changes_for("v2", second, curated), [(second, "Второе"), (first, "Первое")])
 
+    def test_curated_release_can_reference_its_own_tag(self):
+        self.commit("Base")
+        self.git("tag", "v1")
+        current = self.commit("Release automation")
+        self.git("tag", "v2")
+        curated = self.root / "curated"
+        curated.mkdir()
+        (curated / "v2.json").write_text(
+            json.dumps([{"commit": "v2", "description": "Автоматическая публикация"}]),
+            encoding="utf-8",
+        )
+        self.assertEqual(
+            release_notes.changes_for("v2", current, curated),
+            [(current, "Автоматическая публикация")],
+        )
+
     def test_previous_tag_is_numeric_and_reachable(self):
         self.commit("Base")
         self.git("tag", "v1")
