@@ -140,7 +140,7 @@ class PacketKeyDownTest {
     }
 
     @Test
-    void packetCopiesTheMutableTickMap() {
+    void packetCopiesTheMutableTickMap() throws IOException {
         Int2BooleanOpenHashMap updates = new Int2BooleanOpenHashMap();
         updates.put(42, true);
         PacketKeyDown packet = new PacketKeyDown(updates);
