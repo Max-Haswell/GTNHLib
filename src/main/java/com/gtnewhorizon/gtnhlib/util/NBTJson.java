@@ -1,6 +1,5 @@
 package com.gtnewhorizon.gtnhlib.util;
 
-import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -28,8 +27,12 @@ import com.google.gson.JsonPrimitive;
 // Taken from NEI
 public class NBTJson {
 
+    private static final String CUSTOM_TYPE = "__custom_type";
+    private static final String STRING_VALUE = "value";
+    private static final String STRING_TYPE = NBTTagString.class.getName();
     private static final Pattern numberPattern = Pattern
-            .compile("^([-+]?\\d{1,20}(?:\\.?\\d+(?:[eE][-+]?\\d+)?)?)([bBsSlLfFdD]?)$");
+            .compile("^([-+]?(?:\\d+(?:\\.\\d+)?|\\.\\d+)(?:[eE][-+]?\\d+)?)([bBsSlLfFdD]?)$");
+    private static final Pattern nonFinitePattern = Pattern.compile("^(?:NaN|[-+]?Infinity)[fFdD]$");
 
     public static String toJson(NBTTagCompound tag) {
         return toJson(toJsonObject(tag));
@@ -49,7 +52,7 @@ public class NBTJson {
             tagMap.entrySet().stream().sorted(Map.Entry.<String, NBTBase>comparingByKey())
                     .forEach(nbtEntry -> root.add(nbtEntry.getKey(), toJsonObject(nbtEntry.getValue())));
 
-            return root;
+            return isReservedObject(root) ? wrapCompound(root) : root;
         } else if (nbt instanceof NBTTagByte) {
             // Number (byte)
             return new JsonPrimitive(Byte.toString(((NBTTagByte) nbt).func_150290_f()) + 'B');
@@ -73,7 +76,9 @@ public class NBTJson {
             return new JsonPrimitive(((NBTBase.NBTPrimitive) nbt).func_150286_g());
         } else if (nbt instanceof NBTTagString) {
             // String
-            return new JsonPrimitive(((NBTTagString) nbt).func_150285_a_());
+            String value = ((NBTTagString) nbt).func_150285_a_();
+            if (isAmbiguousString(value)) return wrapString(value);
+            return new JsonPrimitive(value);
         } else if (nbt instanceof NBTTagList list) {
             // Tag List
 
@@ -157,17 +162,7 @@ public class NBTJson {
             // NBTTagCompound
             final NBTBase custom = restoreEmptyList(jsonObject);
 
-            if (custom == null) {
-                NBTTagCompound nbtTagCompound = new NBTTagCompound();
-
-                for (Map.Entry<String, JsonElement> jsonEntry : jsonObject.entrySet()) {
-                    nbtTagCompound.setTag(jsonEntry.getKey(), toNbt(jsonEntry.getValue()));
-                }
-
-                return nbtTagCompound;
-            } else {
-                return custom;
-            }
+            return custom == null ? toCompound(jsonObject) : custom;
         }
 
         throw new IllegalArgumentException("Unhandled element " + jsonElement);
@@ -175,6 +170,13 @@ public class NBTJson {
 
     private static NBTBase parsePrimitive(JsonPrimitive jsonPrimitive) {
         final String jsonString = jsonPrimitive.getAsString();
+        if (jsonPrimitive.isString() && nonFinitePattern.matcher(jsonString).matches()) {
+            char suffix = jsonString.charAt(jsonString.length() - 1);
+            String value = jsonString.substring(0, jsonString.length() - 1);
+            if (value.startsWith("+")) value = value.substring(1);
+            return suffix == 'f' || suffix == 'F' ? new NBTTagFloat(Float.parseFloat(value))
+                    : new NBTTagDouble(Double.parseDouble(value));
+        }
         final Matcher m = numberPattern.matcher(jsonString);
         if (!m.matches()) return new NBTTagString(jsonString);
 
@@ -209,22 +211,82 @@ public class NBTJson {
         return new NBTTagInt(Integer.parseInt(numberString));
     }
 
+    private static boolean isAmbiguousString(String value) {
+        Matcher matcher = numberPattern.matcher(value);
+        return matcher.matches() && !matcher.group(2).isEmpty() || nonFinitePattern.matcher(value).matches();
+    }
+
+    // Keep strings that look like typed numbers distinct without changing legacy numeric JSON.
+    private static JsonObject wrapString(String value) {
+        JsonObject result = new JsonObject();
+        result.add(CUSTOM_TYPE, new JsonPrimitive(STRING_TYPE));
+        result.add(STRING_VALUE, new JsonPrimitive(value));
+        return result;
+    }
+
+    private static JsonObject wrapCompound(JsonObject value) {
+        JsonObject result = new JsonObject();
+        result.add(CUSTOM_TYPE, new JsonPrimitive(NBTTagCompound.class.getName()));
+        result.add(STRING_VALUE, value);
+        return result;
+    }
+
+    private static String customType(JsonObject obj) {
+        if (!obj.has(CUSTOM_TYPE) || !obj.get(CUSTOM_TYPE).isJsonPrimitive()) return null;
+        JsonPrimitive type = obj.getAsJsonPrimitive(CUSTOM_TYPE);
+        return type.isString() ? type.getAsString() : null;
+    }
+
+    private static boolean isReservedObject(JsonObject obj) {
+        String type = customType(obj);
+        if (type == null) return false;
+        if (obj.entrySet().size() == 1) return isEmptyType(type);
+        if (obj.entrySet().size() != 2 || !obj.has(STRING_VALUE)) return false;
+        if (STRING_TYPE.equals(type)) {
+            return obj.get(STRING_VALUE).isJsonPrimitive() && obj.getAsJsonPrimitive(STRING_VALUE).isString();
+        }
+        return NBTTagCompound.class.getName().equals(type) && obj.get(STRING_VALUE).isJsonObject();
+    }
+
+    private static boolean isEmptyType(String type) {
+        return NBTTagList.class.getName().equals(type) || NBTTagByteArray.class.getName().equals(type)
+                || NBTTagIntArray.class.getName().equals(type);
+    }
+
+    private static NBTTagCompound toCompound(JsonObject obj) {
+        NBTTagCompound result = new NBTTagCompound();
+        for (Map.Entry<String, JsonElement> entry : obj.entrySet()) {
+            result.setTag(entry.getKey(), toNbt(entry.getValue()));
+        }
+        return result;
+    }
+
     protected static JsonObject createEmptyList(Object obj) {
+        String type = obj instanceof NBTTagList ? NBTTagList.class.getName()
+                : obj instanceof NBTTagByteArray ? NBTTagByteArray.class.getName()
+                        : obj instanceof NBTTagIntArray ? NBTTagIntArray.class.getName() : obj.getClass().getName();
         JsonObject empty = new JsonObject();
-        empty.add("__custom_type", new JsonPrimitive(obj.getClass().getName()));
+        empty.add(CUSTOM_TYPE, new JsonPrimitive(type));
         return empty;
     }
 
+    // Accept only known NBT markers; JSON must never instantiate arbitrary classes by name.
     protected static NBTBase restoreEmptyList(JsonObject obj) {
-
-        if (obj.has("__custom_type")) {
-            try {
-                final String className = obj.get("__custom_type").getAsString();
-                return (NBTBase) Class.forName(className).getConstructor().newInstance();
-            } catch (InstantiationException | IllegalAccessException | InvocationTargetException | NoSuchMethodException
-                    | SecurityException | ClassNotFoundException th) {}
+        String type = customType(obj);
+        if (type == null) return null;
+        if (obj.entrySet().size() == 1) {
+            if (NBTTagList.class.getName().equals(type)) return new NBTTagList();
+            if (NBTTagByteArray.class.getName().equals(type)) return new NBTTagByteArray(new byte[0]);
+            if (NBTTagIntArray.class.getName().equals(type)) return new NBTTagIntArray(new int[0]);
+        } else if (obj.entrySet().size() == 2 && obj.has(STRING_VALUE)) {
+            if (STRING_TYPE.equals(type) && obj.get(STRING_VALUE).isJsonPrimitive()
+                    && obj.getAsJsonPrimitive(STRING_VALUE).isString()) {
+                return new NBTTagString(obj.getAsJsonPrimitive(STRING_VALUE).getAsString());
+            }
+            if (NBTTagCompound.class.getName().equals(type) && obj.get(STRING_VALUE).isJsonObject()) {
+                return toCompound(obj.getAsJsonObject(STRING_VALUE));
+            }
         }
-
         return null;
     }
 }
