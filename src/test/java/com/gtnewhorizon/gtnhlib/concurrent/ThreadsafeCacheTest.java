@@ -16,7 +16,7 @@ class ThreadsafeCacheTest {
     void capacityOneKeepsTheNewestEntry() {
         Map<Integer, Integer> calls = new HashMap<>();
         ThreadsafeCache<Integer, String> cache = new ThreadsafeCache<>(1, key -> {
-            calls.merge(key, 1, Integer::sum);
+            calls.merge((Integer) key, 1, Integer::sum);
             return key.toString();
         }, false);
         assertEquals("1", cache.get(1));
@@ -31,7 +31,7 @@ class ThreadsafeCacheTest {
     void hitsRefreshRecencyAndEvictOnlyTheLeastRecentEntry() {
         Map<Integer, Integer> calls = new HashMap<>();
         ThreadsafeCache<Integer, String> cache = new ThreadsafeCache<>(2, key -> {
-            calls.merge(key, 1, Integer::sum);
+            calls.merge((Integer) key, 1, Integer::sum);
             return key.toString();
         }, false);
         cache.get(1);
@@ -62,8 +62,8 @@ class ThreadsafeCacheTest {
     void nullResultsCanBeCachedWithoutEvictingOtherEntriesWhenDisabled() {
         Map<Integer, Integer> calls = new HashMap<>();
         ThreadsafeCache<Integer, String> cache = new ThreadsafeCache<>(1, key -> {
-            calls.merge(key, 1, Integer::sum);
-            return key == 1 ? "one" : null;
+            calls.merge((Integer) key, 1, Integer::sum);
+            return Integer.valueOf(1).equals(key) ? "one" : null;
         }, false);
         assertEquals("one", cache.get(1));
         assertNull(cache.get(2));
@@ -73,7 +73,7 @@ class ThreadsafeCacheTest {
         assertEquals(Integer.valueOf(1), calls.get(1));
 
         ThreadsafeCache<Integer, String> nulls = new ThreadsafeCache<>(1, key -> {
-            calls.merge(key, 1, Integer::sum);
+            calls.merge((Integer) key, 1, Integer::sum);
             return null;
         }, true);
         assertNull(nulls.get(3));
