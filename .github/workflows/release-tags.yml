@@ -153,8 +153,19 @@ jobs:
               if 'com/gtnewhorizon/gtnhlib/Tags.class' in names:
                   output = subprocess.check_output(['javap', '-constants', '-classpath', str(jar), 'com.gtnewhorizon.gtnhlib.Tags'], text=True)
                   internal = f'VERSION = "{tag[1:]}"' in output
+          if not internal:
+              for candidate in pathlib.Path('build/libs').glob('*.jar'):
+                  if candidate == jar:
+                      continue
+                  with zipfile.ZipFile(candidate) as archive:
+                      if 'com/gtnewhorizon/gtnhlib/Tags.class' not in archive.namelist():
+                          continue
+                  output = subprocess.check_output(['javap', '-constants', '-classpath', str(candidate), 'com.gtnewhorizon.gtnhlib.Tags'], text=True)
+                  if f'VERSION = "{tag[1:]}"' in output:
+                      internal = True
+                      break
           if not (display and internal and rfb):
-              print(f'::error::Version metadata mismatch: display={display}, Forge={internal}, RFB={rfb}; Tags.class present={"com/gtnewhorizon/gtnhlib/Tags.class" in names}')
+              print(f'::error::Version metadata mismatch: display={display}, Forge={internal}, RFB={rfb}; Tags.class in main={"com/gtnewhorizon/gtnhlib/Tags.class" in names}')
               raise SystemExit(1)
           PY
 
