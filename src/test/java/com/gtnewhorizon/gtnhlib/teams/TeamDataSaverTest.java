@@ -3,6 +3,7 @@ package com.gtnewhorizon.gtnhlib.teams;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -45,6 +46,8 @@ class TeamDataSaverTest {
         assertNotNull(loaded);
         assertEquals("Команда 日本語", loaded.getTeamName());
         assertTrue(loaded.isOwner(owner));
+        assertSame(loaded, TeamManager.getOrCreateTeam("New name", owner));
+        assertEquals(1, TeamManager.TEAMS.size());
     }
 
     @Test

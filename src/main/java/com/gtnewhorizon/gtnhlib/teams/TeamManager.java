@@ -21,7 +21,6 @@ import org.jetbrains.annotations.Nullable;
 import com.gtnewhorizon.gtnhlib.GTNHLib;
 import com.gtnewhorizon.gtnhlib.teams.TeamEvents.TeamCreateEvent;
 import com.gtnewhorizon.gtnhlib.teams.TeamEvents.TeamMergeEvent;
-import com.gtnewhorizon.gtnhlib.util.ServerPlayerUtils;
 
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 
@@ -51,8 +50,8 @@ public class TeamManager {
     }
 
     /**
-     * Get a team by player's UUID. It is generally recommended to use {@link #getOrCreateTeam(String, UUID)}, as this
-     * guarantees a non-null team!
+     * Get a team by player's UUID, or {@code null} if the player is not in any team. It is generally recommended to use
+     * {@link #getOrCreateTeam(String, UUID)}, as this guarantees a non-null team!
      */
     @Nullable
     public static Team getTeamByPlayer(UUID playerUuid) {
@@ -68,10 +67,6 @@ public class TeamManager {
             }
         }
         PLAYER_TEAM_CACHE.remove(playerUuid);
-        GTNHLib.LOG.error(
-                "Unable to find team for player {} ({})",
-                playerUuid,
-                ServerPlayerUtils.getPlayerName(playerUuid));
         return null;
     }
 
