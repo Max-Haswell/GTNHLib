@@ -63,7 +63,7 @@ class WeightedTest {
 
         @Override
         public long nextLong() {
-            return value;
+            return value << 1;
         }
     }
 }

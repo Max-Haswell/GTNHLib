@@ -5,17 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.lang.reflect.Field;
-import java.nio.file.Path;
 
 import net.minecraftforge.common.config.Configuration;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
 class ConfigFieldParserTest {
-
-    @TempDir
-    Path directory;
 
     private static Field field(String name) throws NoSuchFieldException {
         Field field = Values.class.getDeclaredField(name);
@@ -23,8 +18,8 @@ class ConfigFieldParserTest {
         return field;
     }
 
-    private static Configuration config(Path directory) {
-        return new Configuration(directory.resolve("arrays.cfg").toFile());
+    private static Configuration config() {
+        return new Configuration();
     }
 
     @Test
@@ -86,7 +81,7 @@ class ConfigFieldParserTest {
 
     @Test
     void floatingPointDefaultsAllowNegativeValuesAndRespectExplicitRanges() throws Exception {
-        Configuration config = config(directory);
+        Configuration config = config();
         config.get("ranges", "negativeFloat", "1.0").set(-12.5f);
         config.get("ranges", "negativeDouble", "1.0").set(-12.5d);
         config.get("ranges", "boundedDouble", "1.0").set(-2.0d);
