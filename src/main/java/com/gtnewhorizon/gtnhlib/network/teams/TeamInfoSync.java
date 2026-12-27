@@ -39,7 +39,9 @@ public class TeamInfoSync implements IPacket {
     public void decode(PacketBuffer buf) throws IOException {
         uuid = NetworkUtils.readUUID(buf);
         name = buf.readStringFromBuffer(NetworkUtils.MAX_STRING_BYTES);
-        role = TeamRole.values()[buf.readShort()];
+        int ordinal = buf.readUnsignedShort();
+        if (ordinal >= TeamRole.values().length) throw new IOException("Invalid team role: " + ordinal);
+        role = TeamRole.values()[ordinal];
     }
 
     @Override

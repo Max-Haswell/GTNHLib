@@ -31,14 +31,20 @@ public final class RomanNumerals {
 
     private RomanNumerals() {}
 
-    /** The number as roman numerals, like 4 as "IV". Zero is "0", negative numbers start with "-". */
+    /**
+     * The number as roman numerals, like 4 as "IV". Zero is "0", negative numbers start with "-". The minimum int is
+     * returned as decimal because it cannot be negated.
+     */
     public static String toRoman(int number) {
+        // The minimum int cannot be negated and would require over two billion numerals.
+        if (number == Integer.MIN_VALUE) return Integer.toString(number);
+        if (Math.abs(number) > MAX) return toRomanUncached(number);
         return CACHE.computeIfAbsent(number, RomanNumerals::toRomanUncached);
     }
 
     /** Like {@link #toRoman}, but as a plain number when it is further from zero than the limit. */
     public static String toRomanLimited(int number, int limit) {
-        if (Math.abs(number) > limit) {
+        if (Math.abs((long) number) > limit) {
             return String.valueOf(number);
         }
         return toRoman(number);
@@ -47,11 +53,16 @@ public final class RomanNumerals {
     /** The biggest numeral that fits, then the rest. */
     private static String toRomanUncached(int number) {
         if (number == 0) return "0";
-        if (number < 0) return "-" + toRomanUncached(-number);
-        int floor = NUMERALS.floorKey(number);
-        if (number == floor) {
-            return NUMERALS.get(number);
+        StringBuilder result = new StringBuilder();
+        if (number < 0) {
+            result.append('-');
+            number = -number;
         }
-        return NUMERALS.get(floor) + toRomanUncached(number - floor);
+        while (number > 0) {
+            int floor = NUMERALS.floorKey(number);
+            result.append(NUMERALS.get(floor));
+            number -= floor;
+        }
+        return result.toString();
     }
 }

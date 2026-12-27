@@ -37,6 +37,7 @@ public class TeamDataSync implements IPacket {
 
     @Override
     public void encode(PacketBuffer buf) throws IOException {
+        if (data.size() > 65535) throw new IOException("Too many team data entries: " + data.size());
         buf.writeBoolean(complete);
         buf.writeShort(data.size());
         for (Pair<String, NBTTagCompound> pair : data) {
@@ -48,7 +49,9 @@ public class TeamDataSync implements IPacket {
     @Override
     public void decode(PacketBuffer buf) throws IOException {
         complete = buf.readBoolean();
-        int length = buf.readShort();
+        int length = buf.readUnsignedShort();
+        // A key length and an NBT end tag are at least two bytes per entry.
+        if (length > buf.readableBytes() / 2) throw new IOException("Invalid team data entry count: " + length);
         data = new ArrayList<>(length);
         for (int i = 0; i < length; i++) {
             String key = buf.readStringFromBuffer(NetworkUtils.MAX_STRING_BYTES);

@@ -52,6 +52,15 @@ public class RomanNumeralsTest {
     }
 
     @Test
+    void largeAndMinimumValuesDoNotOverflowOrRecurse() {
+        Assertions.assertEquals("-2147483648", RomanNumerals.toRoman(Integer.MIN_VALUE));
+        Assertions.assertEquals("-2147483648", RomanNumerals.toRomanLimited(Integer.MIN_VALUE, Integer.MAX_VALUE));
+        Assertions.assertEquals("-2147483648", RomanNumerals.toRomanLimited(Integer.MIN_VALUE, RomanNumerals.MAX));
+        Assertions.assertEquals("MMMM", RomanNumerals.toRoman(4000));
+        Assertions.assertEquals("MMMMMMMMMM", RomanNumerals.toRoman(10_000));
+    }
+
+    @Test
     void cachedResult() {
         Assertions.assertSame(RomanNumerals.toRoman(37), RomanNumerals.toRoman(37));
     }
