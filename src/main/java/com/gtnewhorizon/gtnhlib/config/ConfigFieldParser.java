@@ -107,21 +107,23 @@ public class ConfigFieldParser {
     }
 
     private static @Nullable String getModDefault(Field field) {
+        Config.ModDetectedDefault modDefault = getModDefaultAnnotation(field);
+        if (modDefault == null) return null;
+        return modDefault.values().length != 0 ? String.join(",", modDefault.values()) : modDefault.value().trim();
+    }
+
+    private static @Nullable Config.ModDetectedDefault getModDefaultAnnotation(Field field) {
         final var modDefaultList = field.getAnnotation(Config.ModDetectedDefaultList.class);
         if (modDefaultList != null) {
             return Arrays.stream(modDefaultList.values()).filter(ConfigFieldParser::isModDetected).findFirst()
-                    .map(
-                            modDefault -> modDefault.values().length != 0 ? String.join(",", modDefault.values())
-                                    : modDefault.value().trim())
                     .orElse(null);
         }
-
         final var modDefault = field.getAnnotation(Config.ModDetectedDefault.class);
-        if (isModDetected(modDefault)) {
-            return modDefault.values().length != 0 ? String.join(",", modDefault.values()) : modDefault.value().trim();
-        }
+        return isModDetected(modDefault) ? modDefault : null;
+    }
 
-        return null;
+    private static String[] splitCommaList(String value) {
+        return value.trim().isEmpty() ? new String[0] : value.split(",", -1);
     }
 
     private static boolean isModDetected(Config.ModDetectedDefault modDefault) {
@@ -311,7 +313,7 @@ public class ConfigFieldParser {
         public void load(@Nullable Object instance, @Nullable String defValueString, Field field, Configuration config,
                 String category, String name, String comment, String langKey) {
             final var range = Optional.ofNullable(field.getAnnotation(Config.RangeFloat.class));
-            final var min = range.map(Config.RangeFloat::min).orElse(Float.MIN_VALUE);
+            final var min = range.map(Config.RangeFloat::min).orElse(-Float.MAX_VALUE);
             final var max = range.map(Config.RangeFloat::max).orElse(Float.MAX_VALUE);
             final var defaultValue = fromStringOrDefault(instance, defValueString, field);
             field.setFloat(instance, config.getFloat(name, category, defaultValue, min, max, comment, langKey));
@@ -364,7 +366,7 @@ public class ConfigFieldParser {
         public void load(@Nullable Object instance, @Nullable String defValueString, Field field, Configuration config,
                 String category, String name, String comment, String langKey) {
             final var range = Optional.ofNullable(field.getAnnotation(Config.RangeDouble.class));
-            final var min = range.map(Config.RangeDouble::min).orElse(Double.MIN_VALUE);
+            final var min = range.map(Config.RangeDouble::min).orElse(-Double.MAX_VALUE);
             final var max = range.map(Config.RangeDouble::max).orElse(Double.MAX_VALUE);
             final var defaultValue = fromStringOrDefault(instance, defValueString, field);
 
@@ -375,10 +377,9 @@ public class ConfigFieldParser {
                     + ", default: "
                     + defaultValue
                     + "]";
-            field.setDouble(
-                    instance,
-                    config.get(category, name, defaultValue, defaultValueComment, min, max).setLanguageKey(langKey)
-                            .getDouble());
+            double value = config.get(category, name, defaultValue, defaultValueComment, min, max)
+                    .setLanguageKey(langKey).getDouble();
+            field.setDouble(instance, Math.max(min, Math.min(max, value)));
         }
 
         @Override
@@ -565,6 +566,9 @@ public class ConfigFieldParser {
 
     private static class StringArrayParser implements Parser {
 
+        // Keep the legacy newline format for ordinary values, but disambiguate empty entries and embedded newlines.
+        private static final String ARRAY_PREFIX = "\u0000";
+
         @Override
         @SneakyThrows
         public void load(@Nullable Object instance, @Nullable String defValueString, Field field, Configuration config,
@@ -588,7 +592,9 @@ public class ConfigFieldParser {
                 value = Optional.ofNullable(field.getAnnotation(Config.DefaultStringList.class))
                         .map(Config.DefaultStringList::value).orElse((String[]) field.get(instance));
             } else {
-                value = defValueString.split(",");
+                Config.ModDetectedDefault modDefault = getModDefaultAnnotation(field);
+                value = modDefault != null && modDefault.values().length != 0 ? modDefault.values()
+                        : splitCommaList(defValueString);
             }
             return value == null ? new String[0] : value;
         }
@@ -596,13 +602,49 @@ public class ConfigFieldParser {
         @Override
         @SneakyThrows
         public void setFromString(@Nullable Object instance, String value, Field field) {
-            field.set(instance, value.split("\n"));
+            if (value.isEmpty()) {
+                field.set(instance, new String[0]);
+                return;
+            }
+            if (!value.startsWith(ARRAY_PREFIX)) {
+                field.set(instance, value.split("\n", -1));
+                return;
+            }
+            String[] values = value.substring(ARRAY_PREFIX.length()).split("\n", -1);
+            for (int i = 0; i < values.length; i++) {
+                StringBuilder decoded = new StringBuilder();
+                for (int j = 0; j < values[i].length(); j++) {
+                    char c = values[i].charAt(j);
+                    if (c == '\\' && j + 1 < values[i].length()) {
+                        char next = values[i].charAt(j + 1);
+                        if (next == '\\' || next == 'n') {
+                            decoded.append(next == 'n' ? '\n' : '\\');
+                            j++;
+                            continue;
+                        }
+                    }
+                    decoded.append(c);
+                }
+                values[i] = decoded.toString();
+            }
+            field.set(instance, values);
         }
 
         @Override
         @SneakyThrows
         public String getAsString(@Nullable Object instance, Field field) {
-            return String.join("\n", (String[]) field.get(instance));
+            String[] values = (String[]) field.get(instance);
+            if (values == null || values.length == 0) return "";
+            boolean escape = values[0] != null && values[0].startsWith(ARRAY_PREFIX);
+            for (String value : values) {
+                if (value == null || value.isEmpty() || value.indexOf('\n') >= 0) escape = true;
+            }
+            if (!escape) return String.join("\n", values);
+            String[] escaped = new String[values.length];
+            for (int i = 0; i < values.length; i++) {
+                escaped[i] = values[i] == null ? "" : values[i].replace("\\", "\\\\").replace("\n", "\\n");
+            }
+            return ARRAY_PREFIX + String.join("\n", escaped);
         }
     }
 
@@ -638,7 +680,7 @@ public class ConfigFieldParser {
                 value = Optional.ofNullable(field.getAnnotation(Config.DefaultDoubleList.class))
                         .map(Config.DefaultDoubleList::value).orElse((double[]) field.get(instance));
             } else {
-                value = Arrays.stream(defValueString.split(",")).mapToDouble(s -> Double.parseDouble(s.trim()))
+                value = Arrays.stream(splitCommaList(defValueString)).mapToDouble(s -> Double.parseDouble(s.trim()))
                         .toArray();
             }
 
@@ -648,14 +690,16 @@ public class ConfigFieldParser {
         @Override
         @SneakyThrows
         public void setFromString(@Nullable Object instance, String value, Field field) {
-            field.set(instance, Arrays.stream(value.split(",")).mapToDouble(Double::parseDouble).toArray());
+            field.set(instance,
+                    Arrays.stream(splitCommaList(value)).mapToDouble(s -> Double.parseDouble(s.trim())).toArray());
         }
 
         @Override
         @SneakyThrows
         public String getAsString(@Nullable Object instance, Field field) {
-            return Arrays.stream((double[]) field.get(instance)).mapToObj(Double::toString)
-                    .collect(Collectors.joining(","));
+            double[] value = (double[]) field.get(instance);
+            return value == null ? ""
+                    : Arrays.stream(value).mapToObj(Double::toString).collect(Collectors.joining(","));
         }
     }
 
@@ -690,7 +734,8 @@ public class ConfigFieldParser {
                 value = Optional.ofNullable(field.getAnnotation(Config.DefaultIntList.class))
                         .map(Config.DefaultIntList::value).orElse((int[]) field.get(instance));
             } else {
-                value = Arrays.stream(defValueString.split(",")).mapToInt(s -> Integer.parseInt(s.trim())).toArray();
+                value = Arrays.stream(splitCommaList(defValueString)).mapToInt(s -> Integer.parseInt(s.trim()))
+                        .toArray();
             }
 
             return value == null ? new int[0] : value;
@@ -699,14 +744,16 @@ public class ConfigFieldParser {
         @Override
         @SneakyThrows
         public void setFromString(@Nullable Object instance, String value, Field field) {
-            field.set(instance, Arrays.stream(value.split(",")).mapToInt(Integer::parseInt).toArray());
+            field.set(instance,
+                    Arrays.stream(splitCommaList(value)).mapToInt(s -> Integer.parseInt(s.trim())).toArray());
         }
 
         @Override
         @SneakyThrows
         public String getAsString(@Nullable Object instance, Field field) {
-            return Arrays.stream((int[]) field.get(instance)).mapToObj(Integer::toString)
-                    .collect(Collectors.joining(","));
+            int[] value = (int[]) field.get(instance);
+            return value == null ? ""
+                    : Arrays.stream(value).mapToObj(Integer::toString).collect(Collectors.joining(","));
         }
     }
 }

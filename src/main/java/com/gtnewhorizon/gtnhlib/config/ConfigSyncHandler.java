@@ -38,7 +38,13 @@ public final class ConfigSyncHandler {
         if (!hasSyncedValues) return;
         hasSyncedValues = false;
         for (SyncedConfigElement element : syncedElements.values()) {
-            element.restoreValue();
+            if (element.isSynced()) {
+                try {
+                    element.restoreValue();
+                } catch (RuntimeException e) {
+                    LOGGER.error("Failed to restore synced element {}", element, e);
+                }
+            }
         }
     }
 
@@ -47,8 +53,8 @@ public final class ConfigSyncHandler {
             SyncedConfigElement element = syncedElements.get(entry.getKey());
             if (element != null) {
                 try {
-                    hasSyncedValues = true;
                     element.setSyncValue(entry.getValue());
+                    hasSyncedValues = true;
                 } catch (ConfigException e) {
                     LOGGER.error("Failed to sync element {}", element, e);
                 }

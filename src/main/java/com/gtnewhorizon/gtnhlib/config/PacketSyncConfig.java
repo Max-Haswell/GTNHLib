@@ -44,6 +44,9 @@ public class PacketSyncConfig implements IPacket {
     @Override
     public void decode(PacketBuffer buf) throws IOException {
         int size = buf.readInt();
+        // Each entry has at least two VarInt string lengths, even when both strings are empty.
+        if (size < 0 || size > buf.readableBytes() / 2) throw new IOException("Invalid config entry count: " + size);
+        syncedElements.clear();
         for (int i = 0; i < size; i++) {
             syncedElements.put(
                     buf.readStringFromBuffer(NetworkUtils.MAX_STRING_BYTES),

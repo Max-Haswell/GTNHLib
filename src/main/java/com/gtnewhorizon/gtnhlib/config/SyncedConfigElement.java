@@ -25,8 +25,11 @@ public final class SyncedConfigElement {
     }
 
     void restoreValue() {
-        restore.run();
-        synced = false;
+        try {
+            restore.run();
+        } finally {
+            synced = false;
+        }
     }
 
     boolean isSynced() {
