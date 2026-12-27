@@ -4,31 +4,38 @@ import java.util.Locale;
 
 import com.gtnewhorizon.gtnhlib.GTNHLib;
 import com.gtnewhorizon.gtnhlib.config.Config;
+import com.gtnewhorizon.gtnhlib.config.LocalizedConfigEntries;
 
 @Config(modid = "gtnhlib", category = "number_formatting", filename = "gtnhlib-number-formatting")
+@Config.LangKeyPattern(pattern = "%mod.config.%cat.%field")
 public final class NumberFormatConfig {
 
     @Config.Comment({ "Completely disables ALL number formatting, all numbers will show 'raw', i.e. 1000000", })
     @Config.DefaultBoolean(false)
+    @Config.Entry(LocalizedConfigEntries.BooleanEntry.class)
     public static boolean disableFormattedNotation = false;
 
     @Config.Comment({
             "Completely disables exponential notation. No scientific, standard form or engineering notation." })
     @Config.DefaultBoolean(false)
+    @Config.Entry(LocalizedConfigEntries.BooleanEntry.class)
     public static boolean globalDisableExponentialNotation = false;
 
     @Config.Comment({ "True indicates to use mB, false uses GregTech L." })
     @Config.DefaultBoolean(true)
+    @Config.Entry(LocalizedConfigEntries.BooleanEntry.class)
     public static boolean useForgeFluidMillibuckets = true;
 
     @Config.Comment({ "Debug: replaces the fluid unit with 'X' so places that hardcode L/mB instead of",
             "using NumberFormatUtil.getFluidUnit() are easy to spot. If you're not a dev, you don't need this." })
     @Config.DefaultBoolean(false)
+    @Config.Entry(LocalizedConfigEntries.BooleanEntry.class)
     public static boolean debugFluidUnit = false;
 
     @Config.Comment({ "Adds the fluid unit (mB or L) to the fluid amount drawn over a slot, e.g. 144mB instead of 144.",
             "Off by default since the unit often doesn't fit in a slot (9999mB, 12.3KmB)." })
     @Config.DefaultBoolean(false)
+    @Config.Entry(LocalizedConfigEntries.BooleanEntry.class)
     public static boolean showFluidUnitInSlots = false;
 
     @Config.Comment({ "Controls how very large numbers are rendered when scientific notation is used.",
@@ -61,6 +68,8 @@ public final class NumberFormatConfig {
             "  CZECH          – 1 234,56 (space grouping, comma decimal)",
             "  HUNGARIAN      – 1 234,56 (space grouping, comma decimal)" })
     @Config.DefaultEnum("MINECRAFT")
+    @Config.LangKey("gtnhlib.config.number_formatting.numberFormatLocale")
+    @Config.Entry(LocalizedConfigEntries.CycleEntry.class)
     public static LocaleOption numberFormatLocale = LocaleOption.MINECRAFT;
 
     @Config.Ignore

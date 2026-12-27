@@ -1,20 +1,25 @@
 package com.gtnewhorizon.gtnhlib;
 
 import com.gtnewhorizon.gtnhlib.config.Config;
+import com.gtnewhorizon.gtnhlib.config.LocalizedConfigEntries;
 
 @Config(modid = GTNHLib.MODID)
+@Config.LangKeyPattern(pattern = "%mod.config.%cat.%field")
 public class GTNHLibConfig {
 
     @Config.Comment("Set to true to no longer check if the NEI version is new enough to support RenderTooltipEvents")
     @Config.DefaultBoolean(false)
+    @Config.Entry(LocalizedConfigEntries.BooleanEntry.class)
     public static boolean ignoreNEIVersion;
 
     @Config.Comment("Font rendering replacements")
     @Config.DefaultBoolean(true)
+    @Config.Entry(LocalizedConfigEntries.BooleanEntry.class)
     public static boolean enableFontRendererMixin;
 
     @Config.Comment("Enable modded blocks to go into Flower Pots using IFlowerPottable")
     @Config.DefaultBoolean(true)
+    @Config.Entry(LocalizedConfigEntries.BooleanEntry.class)
     public static boolean enableMoreFlowerPottage;
 
     @Config.Comment("Larger values take more RAM, but require less model rebuilding (may reduce lag spikes). Unless you are very short on RAM, reducing this is not advised.")
@@ -25,28 +30,34 @@ public class GTNHLibConfig {
 
     @Config.Comment("Enables many log messages for the model system.")
     @Config.DefaultBoolean(false)
+    @Config.Entry(LocalizedConfigEntries.BooleanEntry.class)
     public static boolean enableModelDebugLogs;
 
     @Config.Comment("Enables various mixins that allow blocks to dynamically change their sound.")
     @Config.DefaultBoolean(true)
+    @Config.Entry(LocalizedConfigEntries.BooleanEntry.class)
     @Config.RequiresMcRestart
     public static boolean blockSoundMixins;
 
     @Config.Comment("Enable item rendering modifications to allow rendering some items as translucent")
     @Config.DefaultBoolean(true)
+    @Config.Entry(LocalizedConfigEntries.BooleanEntry.class)
     public static boolean enableTranslucentItemRenders;
 
     @Config.Comment("Replace item names in chat components (death messages, /give feedback, NEI item linking) with GTNHLib custom components so they are localized on the client. Disable this if vanilla (non-GTNHLib) clients connect to your server, as they cannot deserialize GTNHLib custom chat components.")
     @Config.DefaultBoolean(true)
+    @Config.Entry(LocalizedConfigEntries.BooleanEntry.class)
     @Config.RequiresMcRestart
     public static boolean enableLocalizedItemChatComponents;
 
     @Config.Comment("Enable client-side resource pack update checking for active packs")
     @Config.DefaultBoolean(true)
+    @Config.Entry(LocalizedConfigEntries.BooleanEntry.class)
     public static boolean enableResourcePackUpdateCheck;
 
     @Config.Comment("Enable GTNH Team commands")
     @Config.DefaultBoolean(true)
+    @Config.Entry(LocalizedConfigEntries.BooleanEntry.class)
     public static boolean enableTeamCommands;
 
     @Config.Comment("Root name for GTNH Team commands")
@@ -59,20 +70,24 @@ public class GTNHLibConfig {
 
     @Config.Comment("If you're not a dev, you don't need this")
     @Config.DefaultBoolean(false)
+    @Config.Entry(LocalizedConfigEntries.BooleanEntry.class)
     @Config.RequiresMcRestart
     public static boolean enableTestBlocks;
 
     @Config.Comment("If you're not a dev, you don't need this")
     @Config.DefaultBoolean(false)
+    @Config.Entry(LocalizedConfigEntries.BooleanEntry.class)
     @Config.RequiresMcRestart
     public static boolean enableTestItems;
 
     @Config.Comment("Swaps out the block crack texture on modeled blocks, to make it easier to see the rotation.")
     @Config.DefaultBoolean(false)
+    @Config.Entry(LocalizedConfigEntries.BooleanEntry.class)
     public static boolean testCrackTexture;
 
     @Config.Comment("Show the title/subtitle overlay on screen")
     @Config.DefaultBoolean(true)
+    @Config.Entry(LocalizedConfigEntries.BooleanEntry.class)
     public static boolean enableTitleOverlay;
 
     @Config.Comment("Size of the main title text (default 4.0)")
@@ -87,6 +102,7 @@ public class GTNHLibConfig {
 
     @Config.Comment("Show item icons above the title when provided")
     @Config.DefaultBoolean(true)
+    @Config.Entry(LocalizedConfigEntries.BooleanEntry.class)
     public static boolean showTitleIcon;
 
     @Config.Comment("Size of the icon above the title (default 2.0, so 32x32 pixels)")
@@ -105,6 +121,7 @@ public class GTNHLibConfig {
 
     @Config.Comment("Enable particle effects with title displays")
     @Config.DefaultBoolean(true)
+    @Config.Entry(LocalizedConfigEntries.BooleanEntry.class)
     public static boolean enableTitleParticles;
 
     @Config.Comment("Cinematic completion effect tier: 0 = none, 3 = hyperspace, 4 = singularity, 5 = warp, 6 = lightspeed")
@@ -130,5 +147,6 @@ public class GTNHLibConfig {
 
     @Config.Comment("Dev only: log every player inventory add/remove event to the console.")
     @Config.DefaultBoolean(false)
+    @Config.Entry(LocalizedConfigEntries.BooleanEntry.class)
     public static boolean debugInventoryEvents;
 }

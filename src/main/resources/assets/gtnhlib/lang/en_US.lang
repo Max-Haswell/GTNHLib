@@ -29,8 +29,79 @@ gtnhlib.test.properties.server=Server after: %s
 gtnhlib.test.properties.item=Held item: %s
 
 # Configuration
+gtnhlib.config.title=%s Configuration
+gtnhlib.config.general=General
+gtnhlib.config.general.tooltip=General settings for GTNH Lib, rendering, teams and on-screen titles.
+gtnhlib.config.value.true=On
+gtnhlib.config.value.false=Off
+fml.configgui.applyGlobally=Apply globally
+fml.configgui.confirmRestartMessage=I Understand
+fml.configgui.gameRestartRequired=One or more changed settings requires that Minecraft be restarted before taking effect.
+fml.configgui.gameRestartTitle=Minecraft Restart Required
+fml.configgui.tooltip.applyGlobally=Apply Undo Changes or Reset to Default globally.
 fml.configgui.tooltip.default=[default: %s]
 fml.configgui.tooltip.defaultNumeric=[range: %1$s ~ %2$s, default: %3$s]
+fml.configgui.tooltip.resetAll=Reset All to Default. If the Apply globally checkbox is checked values on child screens will also be reset.
+fml.configgui.tooltip.resetToDefault=Reset to Default
+fml.configgui.tooltip.undoAll=Undo All Changes. If the Apply globally checkbox is checked changes to child screens will also be undone.
+fml.configgui.tooltip.undoChanges=Undo Changes
+
+gtnhlib.config.general.ignoreneiversion=Skip NEI version check
+gtnhlib.config.general.ignoreneiversion.tooltip=Skip checking whether the installed NEI version supports tooltip events (RenderTooltipEvents). Enable only if you know your version is compatible.
+gtnhlib.config.general.enablefontrenderermixin=Font rendering replacements
+gtnhlib.config.general.enablefontrenderermixin.tooltip=Replace the default text renderer with GTNH Lib's font rendering improvements.
+gtnhlib.config.general.enablemoreflowerpottage=Modded blocks in flower pots
+gtnhlib.config.general.enablemoreflowerpottage.tooltip=Allow modded blocks that implement IFlowerPottable to be placed in flower pots.
+gtnhlib.config.general.modelcachesize=Model cache size
+gtnhlib.config.general.modelcachesize.tooltip=Larger values use more memory but reduce model rebuilding and may reduce lag spikes. Do not lower this unless memory is very limited.
+gtnhlib.config.general.enablemodeldebuglogs=Model debug logs
+gtnhlib.config.general.enablemodeldebuglogs.tooltip=Print additional model system messages to the log.
+gtnhlib.config.general.blocksoundmixins=Dynamic block sounds
+gtnhlib.config.general.blocksoundmixins.tooltip=Enable mixins that allow blocks to change their sounds dynamically. Requires a Minecraft restart.
+gtnhlib.config.general.enabletranslucentitemrenders=Translucent item rendering
+gtnhlib.config.general.enabletranslucentitemrenders.tooltip=Allow some items to be rendered with translucency.
+gtnhlib.config.general.enablelocalizeditemchatcomponents=Localized item names in chat
+gtnhlib.config.general.enablelocalizeditemchatcomponents.tooltip=Use GTNH Lib components for item names in death messages, /give feedback and NEI links so clients can translate them. Disable if vanilla clients without GTNH Lib connect: they cannot read these components.
+gtnhlib.config.general.enableresourcepackupdatecheck=Resource pack update checks
+gtnhlib.config.general.enableresourcepackupdatecheck.tooltip=Check for updates to active resource packs on the client.
+gtnhlib.config.general.enableteamcommands=Team commands
+gtnhlib.config.general.enableteamcommands.tooltip=Enable GTNH team management commands for players.
+gtnhlib.config.general.teamcommandroot=Team command name
+gtnhlib.config.general.teamcommandroot.tooltip=The root command for team management. The default is gtnhteam.
+gtnhlib.config.general.teamsystemname=Team system display name
+gtnhlib.config.general.teamsystemname.tooltip=The name of the team system shown to players. The default is GTNHTeams.
+gtnhlib.config.general.enabletestblocks=Test blocks
+gtnhlib.config.general.enabletestblocks.tooltip=Enable the library's test blocks. For developers only; requires a Minecraft restart.
+gtnhlib.config.general.enabletestitems=Test items
+gtnhlib.config.general.enabletestitems.tooltip=Enable the library's test items. For developers only; requires a Minecraft restart.
+gtnhlib.config.general.testcracktexture=Test block crack texture
+gtnhlib.config.general.testcracktexture.tooltip=Change the crack texture on modeled blocks to make their rotation easier to see.
+gtnhlib.config.general.enabletitleoverlay=Show title overlay
+gtnhlib.config.general.enabletitleoverlay.tooltip=Show title and subtitle overlays on screen.
+gtnhlib.config.general.titlescale=Title text scale
+gtnhlib.config.general.titlescale.tooltip=Scale of the main title text. The default is 4.0.
+gtnhlib.config.general.subtitlescale=Subtitle text scale
+gtnhlib.config.general.subtitlescale.tooltip=Scale of the subtitle text. The default is 2.0.
+gtnhlib.config.general.showtitleicon=Show title icon
+gtnhlib.config.general.showtitleicon.tooltip=Show an item icon above the title when one is provided.
+gtnhlib.config.general.titleiconscale=Title icon scale
+gtnhlib.config.general.titleiconscale.tooltip=Scale of the icon above the title. The default is 2.0 (32x32 pixels).
+gtnhlib.config.general.titleiconoffsety=Title icon vertical offset
+gtnhlib.config.general.titleiconoffsety.tooltip=Vertical offset of the icon relative to the title, in pixels. Negative values move it up; positive values move it down.
+gtnhlib.config.general.titleiconanimation=Title icon animation
+gtnhlib.config.general.titleiconanimation.tooltip=Icon animation style: none, fly_in, rise, slide, zoom, pop, spin, spin_reverse, bounce, wobble, swing, slam, tada.
+gtnhlib.config.general.enabletitleparticles=Title particles
+gtnhlib.config.general.enabletitleparticles.tooltip=Enable particle effects when titles are displayed.
+gtnhlib.config.general.titleeffecttier=Title effect tier
+gtnhlib.config.general.titleeffecttier.tooltip=Cinematic effect: 0 = none, 3 = hyperspace, 4 = singularity, 5 = warp, 6 = lightspeed.
+gtnhlib.config.general.titleoffsetx=Title horizontal offset
+gtnhlib.config.general.titleoffsetx.tooltip=Horizontal offset of the title, in pixels. Negative values move it left; positive values move it right.
+gtnhlib.config.general.titleoffsety=Title vertical offset
+gtnhlib.config.general.titleoffsety.tooltip=Vertical offset of the title, in pixels. Negative values move it up; positive values move it down.
+gtnhlib.config.general.inventoryscaninterval=Inventory scan interval
+gtnhlib.config.general.inventoryscaninterval.tooltip=How often to scan for inventory changes, in game ticks. Lower values are more precise but scan more often; 1 means every tick.
+gtnhlib.config.general.debuginventoryevents=Inventory event debug logs
+gtnhlib.config.general.debuginventoryevents.tooltip=Log every item addition or removal in a player's inventory. For developers only.
 
 # Moved from WAWLA
 # Villager Professions
@@ -119,8 +190,41 @@ description.villager.profession.forbidden.heretic=Heretic
 description.villager.profession.agricraft.villager=Agricraft Farmer
 
 # Number Formatting Config
+gtnhlib.config.number_formatting=Number formatting
+gtnhlib.config.number_formatting.tooltip=Settings for displaying numbers and fluid units.
+gtnhlib.config.number_formatting.disableformattednotation=Disable number formatting
+gtnhlib.config.number_formatting.disableformattednotation.tooltip=Completely disable number formatting: show raw numbers, for example 1000000.
+gtnhlib.config.number_formatting.globaldisableexponentialnotation=Disable exponential notation
+gtnhlib.config.number_formatting.globaldisableexponentialnotation.tooltip=Disable scientific, standard-form and engineering notation.
+gtnhlib.config.number_formatting.useforgefluidmillibuckets=Forge fluid units (mB)
+gtnhlib.config.number_formatting.useforgefluidmillibuckets.tooltip=On uses Forge millibuckets (mB); off uses GregTech litres (L).
+gtnhlib.config.number_formatting.debugfluidunit=Debug fluid units
+gtnhlib.config.number_formatting.debugfluidunit.tooltip=Replace the fluid unit with X to find places that hardcode L/mB instead of using NumberFormatUtil.getFluidUnit(). For developers only.
+gtnhlib.config.number_formatting.showfluidunitinslots=Show fluid units in slots
+gtnhlib.config.number_formatting.showfluidunitinslots.tooltip=Show the fluid unit beside the amount in a slot, for example 144mB instead of 144. Off by default because long values may not fit.
+gtnhlib.config.number_formatting.formatpattern=Exponential notation format
+gtnhlib.config.number_formatting.formatpattern.tooltip=SCIENTIFIC = standard scientific notation (1.23e12); ENGINEERING = engineering notation (123e9); POWER_OF_TEN = explicit power of ten (1.23*10^12). Invalid values fall back to SCIENTIFIC.
 gtnhlib.config.number_formatting.numberFormatLocale=Number Format Locale
-gtnhlib.config.number_formatting.numberFormatLocale.tooltip=Select the locale used for number formatting. System Default uses the system language format.
+gtnhlib.config.number_formatting.numberFormatLocale.tooltip=MINECRAFT follows the current game language (the system locale on dedicated servers). JVM_DEFAULT always uses the operating system locale. SYSTEM_DEFAULT is a legacy alias for MINECRAFT; you can also select a specific language.
+gtnhlib.config.number_formatting.numberFormatLocale.value.SYSTEM_DEFAULT=System Default
+gtnhlib.config.number_formatting.numberFormatLocale.value.ENGLISH_US=English (US) - 1,234.56
+gtnhlib.config.number_formatting.numberFormatLocale.value.RUSSIAN=Russian - 1 234,56
+gtnhlib.config.number_formatting.numberFormatLocale.value.GERMAN=German - 1.234,56
+gtnhlib.config.number_formatting.numberFormatLocale.value.FRENCH=French - 1 234,56
+gtnhlib.config.number_formatting.numberFormatLocale.value.SPANISH=Spanish - 1.234,56
+gtnhlib.config.number_formatting.numberFormatLocale.value.ITALIAN=Italian - 1.234,56
+gtnhlib.config.number_formatting.numberFormatLocale.value.JAPANESE=Japanese - 1,234.56
+gtnhlib.config.number_formatting.numberFormatLocale.value.CHINESE=Chinese - 1,234.56
+gtnhlib.config.number_formatting.numberFormatLocale.value.POLISH=Polish - 1 234,56
+gtnhlib.config.number_formatting.numberFormatLocale.value.PORTUGUESE_BR=Portuguese (Brazil) - 1.234,56
+gtnhlib.config.number_formatting.numberFormatLocale.value.DUTCH=Dutch - 1.234,56
+gtnhlib.config.number_formatting.numberFormatLocale.value.SWEDISH=Swedish - 1 234,56
+gtnhlib.config.number_formatting.numberFormatLocale.value.NORWEGIAN=Norwegian - 1 234,56
+gtnhlib.config.number_formatting.numberFormatLocale.value.FINNISH=Finnish - 1 234,56
+gtnhlib.config.number_formatting.numberFormatLocale.value.CZECH=Czech - 1 234,56
+gtnhlib.config.number_formatting.numberFormatLocale.value.HUNGARIAN=Hungarian - 1 234,56
+gtnhlib.config.number_formatting.numberFormatLocale.value.MINECRAFT=Minecraft Language
+gtnhlib.config.number_formatting.numberFormatLocale.value.JVM_DEFAULT=Operating System
 # Resource Pack Updater
 # Resource Pack Update Notifier
 gtnhlib.chat.rpupdater.update_available=§3New update available for §f%s: v%s §7(you have v%s)§3.
