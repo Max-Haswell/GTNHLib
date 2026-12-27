@@ -73,7 +73,15 @@ class ConfigLocalizationTest {
 
     @Test
     void genericGuiRetainsItsTitleFallback() {
-        assertEquals("Another Mod Configuration", SimpleGuiConfig.getTitle("missingmod", "Another Mod"));
+        assertEquals("Another Mod Configuration", SimpleGuiConfig.getTitle("missingmod", "Another Mod", key -> {
+            assertEquals("missingmod.config.title", key);
+            return key;
+        }));
+        assertEquals("Another Mod Configuration", SimpleGuiConfig.getTitle("missingmod", "Another Mod", key -> null));
+        assertEquals("Настройки GTNH Lib", SimpleGuiConfig.getTitle("gtnhlib", "GTNH Lib", key -> {
+            assertEquals("gtnhlib.config.title", key);
+            return "Настройки GTNH Lib";
+        }));
     }
 
     private static void assertConfig(Class<?> configClass, String category, Map<String, String> english,

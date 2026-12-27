@@ -1,5 +1,7 @@
 package com.gtnewhorizon.gtnhlib.config;
 
+import java.util.function.Function;
+
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.resources.I18n;
 
@@ -36,8 +38,12 @@ public class SimpleGuiConfig extends GuiConfig {
     }
 
     static String getTitle(String modID, String modName) {
+        return getTitle(modID, modName, key -> I18n.format(key, modName));
+    }
+
+    static String getTitle(String modID, String modName, Function<String, String> translator) {
         String key = modID + ".config.title";
-        String translated = I18n.format(key, modName);
-        return key.equals(translated) ? modName + " Configuration" : translated;
+        String translated = translator.apply(key);
+        return translated == null || key.equals(translated) ? modName + " Configuration" : translated;
     }
 }
