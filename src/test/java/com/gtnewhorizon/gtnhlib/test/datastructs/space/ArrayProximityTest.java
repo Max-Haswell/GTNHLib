@@ -2,6 +2,9 @@ package com.gtnewhorizon.gtnhlib.test.datastructs.space;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.lang.reflect.Field;
+import java.util.List;
+
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -134,6 +137,25 @@ class ArrayProximityTest {
     void testRemoveNonexistent() {
         assertNull(mapSphere.remove(0, 1, 2, 3));
         assertNull(mapCube.remove(0, 1, 2, 3));
+    }
+
+    @Test
+    void removingLastElementReleasesItsReference() throws ReflectiveOperationException {
+        mapSphere.put("A", 0, 0, 0, 0, 2);
+        mapSphere.put("B", 0, 10, 10, 10, 2);
+        Field dimensionList = ArrayProximityMap4D.class.getDeclaredField("dimList");
+        dimensionList.setAccessible(true);
+        Object dimension = ((List<?>) dimensionList.get(mapSphere)).get(0);
+        Field objectsField = dimension.getClass().getDeclaredField("objects");
+        objectsField.setAccessible(true);
+        Object[] objects = (Object[]) objectsField.get(dimension);
+        assertEquals("B", mapSphere.remove(0, 10, 10, 10));
+        assertNull(objects[1]);
+        assertEquals("A", objects[0]);
+        assertEquals("A", mapSphere.getClosest(0, 0.5, 0.5, 0.5));
+        assertEquals("A", mapSphere.remove(0, 0, 0, 0));
+        assertNull(objects[0]);
+        assertTrue(mapSphere.isEmpty());
     }
 
     @Test

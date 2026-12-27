@@ -211,8 +211,8 @@ public class ArrayProximityMap4D<T> {
                         // to keep all data packed at the start of the array
                         System.arraycopy(data, maxIndex - 4, data, i, 4);
                         objects[i / 4] = objects[size - 1];
-                        objects[size - 1] = null;
                     }
+                    objects[size - 1] = null;
                     size--;
                     if (data.length >= INITIAL_CAPACITY * 4 * 2 && size * 4 < data.length / 4) {
                         data = Arrays.copyOf(data, data.length / 2);

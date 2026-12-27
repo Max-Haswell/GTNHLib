@@ -124,7 +124,7 @@ class ConfigFieldParserTest {
         static String[] singleEmpty = { "fallback" };
 
         @Config.DefaultStringList({ "fallback" })
-        @Config.ModDetectedDefaultList({
+        @Config.ModDetectedDefaultList(values = {
                 @Config.ModDetectedDefault(coremod = "java.lang.String", values = { "a,b", "", "tail" }) })
         static String[] literalStrings = { "fallback" };
 

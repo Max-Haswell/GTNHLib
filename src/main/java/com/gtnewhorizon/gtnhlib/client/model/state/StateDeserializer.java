@@ -84,6 +84,7 @@ public class StateDeserializer implements JsonDeserializer<StateModelMap> {
         final ObjectList<Weighted<JSONVariant>> loadedJSONVariants;
         if (variants.isJsonArray()) {
             var models = variants.getAsJsonArray();
+            if (models.size() == 0) throw new JsonParseException("Variant array must not be empty");
             loadedJSONVariants = new ObjectArrayList<>(models.size());
 
             for (var m : models) {
@@ -96,16 +97,21 @@ public class StateDeserializer implements JsonDeserializer<StateModelMap> {
             loadedJSONVariants.add(loadVariant(model));
         }
 
+        if (loadedJSONVariants.stream().noneMatch(v -> v.weight() > 0)) {
+            throw new JsonParseException("At least one variant must have a positive weight");
+        }
         return loadedJSONVariants;
     }
 
     private Weighted<JSONVariant> loadVariant(JsonObject variant) {
+        int weight = loadInt(variant, "weight", 1);
+        if (weight < 0) throw new JsonParseException("Variant weight must not be negative: " + weight);
         return weightedVariant(
                 fromStr(loadStr(variant, "model")),
                 loadInt(variant, "x", 0),
                 loadInt(variant, "y", 0),
                 loadBool(variant, "uvlock", false),
-                loadInt(variant, "weight", 1));
+                weight);
     }
 
     private Condition loadCondition(JsonObject kase) {

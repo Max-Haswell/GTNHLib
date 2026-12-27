@@ -46,6 +46,30 @@ class MonopartStateTest {
         assertEquals("default", modelName(model, state));
     }
 
+    @Test
+    void rejectsEmptyAndUnselectableVariantLists() {
+        assertThrows(JsonParseException.class, () -> parseVariants("[]"));
+        assertThrows(JsonParseException.class, () -> parseVariants("[{\"model\":\"a\",\"weight\":-1}]"));
+        assertThrows(JsonParseException.class, () -> parseVariants("[{\"model\":\"a\",\"weight\":0}]"));
+        assertThrows(JsonParseException.class,
+                () -> parseVariants("[{\"model\":\"a\",\"weight\":0},{\"model\":\"b\",\"weight\":0}]"));
+    }
+
+    @Test
+    void allowsDisabledVariantsAlongsidePositiveVariants() {
+        StateModelMap model = parseVariants("[{\"model\":\"disabled\",\"weight\":0},{\"model\":\"enabled\"}]");
+        MonopartDough dough = (MonopartDough) model.selectModel(new BlockStateImpl());
+        assertEquals(2, dough.variants().size());
+        assertEquals(0, dough.variants().get(0).weight());
+        assertEquals(1, dough.variants().get(1).weight());
+    }
+
+    private static StateModelMap parseVariants(String variants) {
+        String json = "{\"variants\":{\"normal\":" + variants + "}}";
+        return new GsonBuilder().registerTypeAdapter(StateModelMap.class, new StateDeserializer()).create()
+                .fromJson(json, StateModelMap.class);
+    }
+
     private static String modelName(StateModelMap model, BlockStateImpl state) {
         return ((MonopartDough) assertInstanceOf(MonopartDough.class, model.selectModel(state))).variants().get(0)
                 .thing().model().path();

@@ -62,7 +62,7 @@ public final class ItemId implements ImmutableItemStack {
     public NBTTagCompound write(NBTTagCompound tag) {
         tag.setInteger("id", Item.getIdFromItem(this.item));
         tag.setInteger("Damage", this.meta);
-        if (this.tag != null) tag.setTag("tag", tag.copy());
+        if (this.tag != null) tag.setTag("tag", this.tag.copy());
 
         return tag;
     }
