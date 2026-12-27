@@ -16,6 +16,8 @@ tasks.withType<Jar>().configureEach {
 }
 
 minecraft {
+    // Forge's display version is the fork tag; VERSION remains semantic for dependency checks.
+    injectedTags.put("FORK_VERSION", releaseVersion)
     //extraRunJvmArguments.add("-Dgtnhlib.dumpClass=true")
     //extraRunJvmArguments.addAll("-Dlegacy.debugClassLoading=true", "-Dlegacy.debugClassLoadingFiner=true", "-Dlegacy.debugClassLoadingSave=true")
 }

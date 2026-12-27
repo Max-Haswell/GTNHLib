@@ -6,11 +6,11 @@
 		"description": "GTNHLib.",
 		"version": "${modVersion}",
 		"mcversion": "${minecraftVersion}",
-		"url": "https://github.com/GTNewHorizons/GTNHLib",
+		"url": "https://github.com/Max-Haswell/GTNHLib",
 		"updateUrl": "",
-		"authorList": ["mitchej123"],
-		"credits": "",
-		"logoFile": "",
+		"authorList": ["Max_Haswell"],
+		"credits": "Авторы оригинала: mitchej123",
+		"logoFile": "assets/gtnhlib/logo.png",
 		"screenshots": [],
 		"parent": ""
 	}]

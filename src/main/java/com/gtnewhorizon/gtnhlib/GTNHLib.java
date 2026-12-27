@@ -10,6 +10,7 @@ import com.gtnewhorizon.gtnhlib.integration.mui2.TeamGuiFactory;
 
 import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.Mod;
+import cpw.mods.fml.common.ModMetadata;
 import cpw.mods.fml.common.SidedProxy;
 import cpw.mods.fml.common.event.*;
 
@@ -41,8 +42,14 @@ public class GTNHLib {
         proxy.construct(event);
     }
 
+    static void setDisplayVersion(ModMetadata metadata) {
+        // Forge displays metadata.version; the @Mod annotation keeps Tags.VERSION for dependency checks.
+        metadata.version = Tags.FORK_VERSION;
+    }
+
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
+        setDisplayVersion(event.getModMetadata());
         isMFRLoaded = Loader.isModLoaded("MineFactoryReloaded");
         isCoFHCoreLoaded = Loader.isModLoaded("CoFHCore");
         isMui2Loaded = Loader.isModLoaded("modularui2");

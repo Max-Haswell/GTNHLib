@@ -132,6 +132,7 @@ jobs:
           import json
           import pathlib
           import re
+          import struct
           import subprocess
           import sys
           import zipfile
@@ -148,21 +149,32 @@ jobs:
               available = ', '.join(sorted(path.name for path in pathlib.Path('build/libs').glob('*.jar')))
               print(f'::error::Missing main JAR: {jar}; available: {available}')
               raise SystemExit(1)
-          display = internal = rfb = False
+          display = internal = fork = rfb = metadata_ok = logo = False
+          logo_path = ''
           with zipfile.ZipFile(jar) as archive:
               names = set(archive.namelist())
               if 'mcmod.info' in names:
                   metadata = json.loads(archive.read('mcmod.info'))
-                  display = any(mod.get('modid') == 'gtnhlib' and mod.get('version') == mod_version for mod in metadata['modList'])
+                  mod = next((entry for entry in metadata['modList'] if entry.get('modid') == 'gtnhlib'), {})
+                  display = mod.get('version') == mod_version
+                  metadata_ok = (mod.get('url') == 'https://github.com/Max-Haswell/GTNHLib'
+                      and mod.get('authorList') == ['Max_Haswell']
+                      and mod.get('credits') == 'Авторы оригинала: mitchej123')
+                  logo_path = mod.get('logoFile', '')
+                  if logo_path in names:
+                      logo_data = archive.read(logo_path)
+                      logo = (logo_data.startswith(b'\x89PNG\r\n\x1a\n') and len(logo_data) >= 24
+                          and struct.unpack('>II', logo_data[16:24]) == (200, 65))
               if 'META-INF/rfb-plugin/gtnhlib.properties' in names:
                   rfb = f'version={mod_version}'.encode() in archive.read('META-INF/rfb-plugin/gtnhlib.properties').splitlines()
               if 'com/gtnewhorizon/gtnhlib/Tags.class' in names:
                   output = subprocess.check_output(['javap', '-constants', '-classpath', str(jar), 'com.gtnewhorizon.gtnhlib.Tags'], text=True)
                   internal = f'VERSION = "{mod_version}"' in output
-          if not (display and internal and rfb):
-              print(f'::error::Version metadata mismatch: expected={mod_version}, mcmod.info={display}, Tags.VERSION={internal}, RFB={rfb}; Tags.class in main={"com/gtnewhorizon/gtnhlib/Tags.class" in names}')
+                  fork = f'FORK_VERSION = "{tag}"' in output
+          if not (display and internal and fork and rfb and metadata_ok and logo):
+              print(f'::error::Release metadata mismatch: expected={mod_version}, mcmod.info={display}, Tags.VERSION={internal}, Tags.FORK_VERSION={fork}, RFB={rfb}, metadata={metadata_ok}, logo={logo}; Tags.class in main={"com/gtnewhorizon/gtnhlib/Tags.class" in names}')
               raise SystemExit(1)
-          print(f'Verified {jar.name}: mcmod.info={mod_version}, Tags.VERSION={mod_version}, RFB={mod_version}')
+          print(f'Verified {jar.name}: mcmod.info={mod_version}, Tags.VERSION={mod_version}, Tags.FORK_VERSION={tag}, RFB={mod_version}, logo={logo_path}')
           PY
 
       - name: Create tag

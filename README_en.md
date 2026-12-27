@@ -74,7 +74,7 @@ Shared code library for GTNH mods.
 ## Fork releases
 
 - This fork starts at `v1`; subsequent versions are `v2`, `v3`, etc. The `v1.0.0` format is not used for tags. Release titles are `GTNHLib - v1`, `GTNHLib - v2`, etc.
-- The `v` prefix is kept in the tag, release name and JAR. Forge's mod version is set separately in `gradle.properties` (`modVersion`), in `X.Y.Z` format, and is used in `mcmod.info` and `Tags.VERSION` for mod dependency compatibility.
+- The `v` prefix is kept in the tag, release name and JAR and is shown in Forge's mod list. The semantic mod version is set separately in `gradle.properties` (`modVersion`), in `X.Y.Z` format, and is used in `mcmod.info` and `Tags.VERSION` for mod dependency compatibility.
 - Every push with new commits to supported branches automatically runs tests and builds on GitHub Actions, then publishes the next version to [Releases](https://github.com/Max-Haswell/GTNHLib/releases). Only the main JAR is published: `GTNHLib-v1.jar`, `GTNHLib-v2.jar`, etc. API, dev and source JARs are not published. The text `[skip release]` in a commit message does not disable publication.
 - Release descriptions include a change table with commit links and installation instructions. Add `Release-Note: …` to a commit body to provide a Russian change description.
 - To build locally with an explicit tag in the JAR name: `VERSION=v1 ./gradlew build`.
