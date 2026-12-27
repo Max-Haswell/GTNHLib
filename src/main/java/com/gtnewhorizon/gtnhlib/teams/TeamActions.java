@@ -26,6 +26,8 @@ import com.gtnewhorizon.gtnhlib.util.ServerPlayerUtils;
 
 public class TeamActions {
 
+    static final String ADMIN_KICK_MESSAGE = "gtnhlib.chat.teams.admin.message.kicked";
+
     public static void onRename(Team team, String oldName, String newName, boolean adminAction,
             @Nullable ICommandSender admin) {
         team.markDirty();
@@ -40,7 +42,7 @@ public class TeamActions {
                             : "gtnhlib.chat.teams.message.renamed_team",
                     colorChatComponent(EnumChatFormatting.GOLD, newName));
         });
-        if (adminAction) {
+        if (adminAction && admin != null) {
             success(
                     admin,
                     "gtnhlib.chat.teams.admin.message.renamed",
@@ -168,7 +170,7 @@ public class TeamActions {
         if (adminAction && admin != null) {
             success(
                     admin,
-                    "gtnhlib.chat.admin.message.kicked",
+                    ADMIN_KICK_MESSAGE,
                     colorChatComponent(EnumChatFormatting.GOLD, ServerPlayerUtils.getPlayerName(kicked)),
                     colorChatComponent(EnumChatFormatting.GOLD, team.getTeamName()));
         }
@@ -225,7 +227,7 @@ public class TeamActions {
                     NetworkHandler.instance.sendTo(TeamNetwork.createTeamInfoSyncPacket(target), member);
                 }
             });
-            if (adminAction) {
+            if (adminAction && admin != null) {
                 success(
                         admin,
                         "gtnhlib.chat.teams.admin.message.promoted_to_owner",
@@ -244,7 +246,7 @@ public class TeamActions {
                     NetworkHandler.instance.sendTo(TeamNetwork.createTeamInfoSyncPacket(target), member);
                 }
             });
-            if (adminAction) {
+            if (adminAction && admin != null) {
                 success(
                         admin,
                         "gtnhlib.chat.teams.admin.message.promoted_to_officer",
@@ -270,7 +272,7 @@ public class TeamActions {
                     NetworkHandler.instance.sendTo(TeamNetwork.createTeamInfoSyncPacket(target), member);
                 }
             });
-            if (adminAction) {
+            if (adminAction && admin != null) {
                 success(
                         admin,
                         "gtnhlib.chat.teams.admin.message.demoted_to_officer",
@@ -289,7 +291,7 @@ public class TeamActions {
                     NetworkHandler.instance.sendTo(TeamNetwork.createTeamInfoSyncPacket(target), member);
                 }
             });
-            if (adminAction) {
+            if (adminAction && admin != null) {
                 success(
                         admin,
                         "gtnhlib.chat.teams.admin.message.demoted_to_member",
@@ -362,7 +364,7 @@ public class TeamActions {
             member.addChatMessage(notification);
         });
 
-        if (adminAction) {
+        if (adminAction && admin != null) {
             success(admin, "gtnhlib.chat.teams.admin.message.merged", sourceComponent, targetComponent);
         }
     }
@@ -411,7 +413,7 @@ public class TeamActions {
 
         MinecraftForge.EVENT_BUS.post(new TeamEvents.TeamDisbandEvent(team, newTeamsByMember, adminAction));
 
-        if (adminAction) {
+        if (adminAction && admin != null) {
             success(
                     admin,
                     "gtnhlib.chat.teams.admin.message.disbanded",

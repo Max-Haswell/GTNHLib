@@ -4,8 +4,13 @@ import java.io.File;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import net.minecraft.nbt.NBTTagCompound;
@@ -34,14 +39,14 @@ public class TeamDataSaver {
 
     TeamDataSaver(File saveDir) {
         this.saveDir = saveDir;
-        saveDir.mkdir();
+        saveDir.mkdirs();
+        TeamManager.clear();
         loadFromFiles();
     }
 
     @SubscribeEvent
     public static void onWorldLoad(WorldEvent.Load event) {
         if (!event.world.isRemote && event.world.provider.dimensionId == 0) {
-            TeamManager.clear();
             INSTANCE = new TeamDataSaver(new File(event.world.getSaveHandler().getWorldDirectory(), "gtnhteams"));
         }
     }
@@ -67,7 +72,6 @@ public class TeamDataSaver {
     }
 
     private void loadFromFiles() {
-        TeamManager.clear();
         if (!saveDir.exists()) {
             GTNHLib.error("Unable to load all teams, directory does not exist: " + saveDir);
             return;
@@ -112,22 +116,31 @@ public class TeamDataSaver {
         }
 
         NBTTagCompound teamData = teamTag.getCompoundTag("TeamData");
-        for (String key : TeamDataRegistry.getRegisteredKeys()) {
+        Set<String> registered = TeamDataRegistry.getRegisteredKeys();
+        for (String key : teamData.func_150296_c()) {
+            if (!registered.contains(key)) team.preserveData(key, teamData.getTag(key));
+        }
+        for (String key : registered) {
+            boolean persisted = teamData.hasKey(key);
             try {
                 ITeamData data = TeamDataRegistry.construct(key);
-                if (data != null && teamData.hasKey(key)) {
-                    data.readFromNBT(teamData.getCompoundTag(key));
+                if (data == null) {
+                    if (persisted) team.preserveData(key, teamData.getTag(key));
+                    continue;
                 }
+                if (persisted) data.readFromNBT(teamData.getCompoundTag(key));
                 team.putData(key, data);
             } catch (Exception ex) {
                 GTNHLib.LOG.error("Error while loading TeamData {} for team {}", key, uuid, ex);
+                if (persisted) team.preserveData(key, teamData.getTag(key));
             }
         }
+        team.markClean();
         return team;
     }
 
     void saveToFiles() {
-        if (!saveDir.exists() && !saveDir.mkdir()) {
+        if (!saveDir.isDirectory() && !saveDir.mkdirs() && !saveDir.isDirectory()) {
             GTNHLib.error("Unable to save all teams, unable to create directory: " + saveDir);
             return;
         }
@@ -141,7 +154,7 @@ public class TeamDataSaver {
                     File saveFile = new File(saveDir, fileName);
                     NBTTagCompound tag = writeToNBT(team);
                     String json = GSON.toJson(NBTJson.toJsonObject(tag));
-                    Files.write(saveFile.toPath(), json.getBytes(StandardCharsets.UTF_8));
+                    writeAtomically(saveFile.toPath(), json);
                     team.markClean();
                 } catch (Exception e) {
                     GTNHLib.LOG.error("Unable to save team {} ({})", team.getTeamId(), team.getTeamName(), e);
@@ -150,6 +163,24 @@ public class TeamDataSaver {
         }
 
         deleteRemovedTeams(saveDir);
+    }
+
+    private static void writeAtomically(Path target, String json) throws IOException {
+        Path temp = Files.createTempFile(target.getParent(), target.getFileName().toString() + "-", ".tmp");
+        try {
+            Files.write(temp, json.getBytes(StandardCharsets.UTF_8));
+            try {
+                Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException | FileAlreadyExistsException e) {
+                Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } finally {
+            try {
+                Files.deleteIfExists(temp);
+            } catch (IOException e) {
+                GTNHLib.LOG.error("Unable to delete temporary team save {}", temp, e);
+            }
+        }
     }
 
     static void deleteRemovedTeams(File directory) {
@@ -167,7 +198,7 @@ public class TeamDataSaver {
         }
     }
 
-    private NBTTagCompound writeToNBT(Team team) {
+    private NBTTagCompound writeToNBT(Team team) throws IOException {
         NBTTagCompound teamTag = new NBTTagCompound();
         teamTag.setInteger("Version", SAVE_VER);
         teamTag.setString("TeamName", team.getTeamName());
@@ -196,16 +227,15 @@ public class TeamDataSaver {
 
         // Team Data
         NBTTagCompound dataTag = new NBTTagCompound();
+        team.getPreservedData().forEach((key, value) -> dataTag.setTag(key, value.copy()));
         for (Map.Entry<String, ITeamData> entry : team.getAllDataEntries()) {
+            if (entry.getValue() == null) continue;
             try {
                 NBTTagCompound entryTag = new NBTTagCompound();
                 entry.getValue().writeToNBT(entryTag);
                 dataTag.setTag(entry.getKey(), entryTag);
             } catch (Exception ex) {
-                GTNHLib.LOG.error(
-                        "Error while saving TeamData {} for team {}",
-                        entry.getKey(),
-                        team.getTeamId().toString(),
+                throw new IOException("Error while saving TeamData " + entry.getKey() + " for team " + team.getTeamId(),
                         ex);
             }
         }

@@ -63,19 +63,19 @@ public class TeamManagerClient {
     }
 
     public static boolean doesPlayerSatisfyTeamRole(TeamRole role) {
-        return currentRole.ordinal() >= role.ordinal();
+        return currentRole != null && currentRole.ordinal() >= role.ordinal();
     }
 
     public static boolean canPlayerPromote(TeamRole role) {
-        return TeamCommandsUtils.canPromote(currentRole, role);
+        return currentRole != null && TeamCommandsUtils.canPromote(currentRole, role);
     }
 
     public static boolean canPlayerDemote(TeamRole role) {
-        return TeamCommandsUtils.canDemote(currentRole, role);
+        return currentRole != null && TeamCommandsUtils.canDemote(currentRole, role);
     }
 
     public static boolean canPlayerKick(TeamRole role) {
-        return TeamCommandsUtils.canKick(currentRole, role);
+        return currentRole != null && TeamCommandsUtils.canKick(currentRole, role);
     }
 
 }

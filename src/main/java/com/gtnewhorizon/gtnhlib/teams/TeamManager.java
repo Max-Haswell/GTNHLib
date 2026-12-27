@@ -142,7 +142,10 @@ public class TeamManager {
 
     public static void transferTeamData(Team prevTeam, Team newTeam, UUID playerId, TeamDataTransferReason reason) {
         for (Entry<String, ITeamData> entry : newTeam.getAllDataEntries()) {
-            entry.getValue().transferData(prevTeam, newTeam, playerId, prevTeam.getData(entry.getKey()), reason);
+            ITeamData previous = prevTeam.getData(entry.getKey());
+            if (entry.getValue() != null && previous != null) {
+                entry.getValue().transferData(prevTeam, newTeam, playerId, previous, reason);
+            }
         }
     }
 

@@ -16,6 +16,7 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.common.MinecraftForge;
 
 import org.apache.logging.log4j.Level;
@@ -120,6 +121,33 @@ class TeamManagerTest {
         assertFalse(TeamManager.addTeamDeduplicated(duplicate));
         assertEquals(1, TeamManager.TEAMS.size());
         assertSame(first, TeamManager.getTeamById(id));
+    }
+
+    @Test
+    void transferSkipsUnavailablePreviousData() {
+        Team previous = new Team("Previous", UUID.randomUUID(), false);
+        Team next = new Team("Next", UUID.randomUUID(), false);
+        AtomicBoolean transferred = new AtomicBoolean();
+        ITeamData data = new ITeamData() {
+
+            @Override
+            public void writeToNBT(NBTTagCompound tag) {}
+
+            @Override
+            public void readFromNBT(NBTTagCompound tag) {}
+
+            @Override
+            public void transferData(Team prevTeam, Team newTeam, UUID playerId, ITeamData prevTeamData,
+                    TeamDataTransferReason reason) {
+                transferred.set(true);
+            }
+        };
+        next.putData("key", data);
+        TeamManager.transferTeamData(previous, next, UUID.randomUUID(), TeamDataTransferReason.JoinedNewTeam);
+        assertFalse(transferred.get());
+        previous.putData("key", ITeamData.UNIMPLEMENTED);
+        TeamManager.transferTeamData(previous, next, UUID.randomUUID(), TeamDataTransferReason.JoinedNewTeam);
+        assertTrue(transferred.get());
     }
 
     @Test

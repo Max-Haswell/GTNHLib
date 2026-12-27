@@ -1,11 +1,14 @@
 package com.gtnewhorizon.gtnhlib.teams;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+
+import net.minecraft.nbt.NBTBase;
 
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectSet;
@@ -24,6 +27,7 @@ public class Team {
     private final ObjectSet<UUID> officers = new ObjectOpenHashSet<>();
     private final ObjectSet<UUID> members = new ObjectOpenHashSet<>();
     private final Map<String, ITeamData> teamData = new HashMap<>();
+    private final Map<String, NBTBase> preservedData = new HashMap<>();
 
     public static final int MAX_TEAM_NAME_LENGTH = 10000;
 
@@ -160,7 +164,20 @@ public class Team {
     }
 
     void putData(String key, ITeamData data) {
+        if (data == null) return;
+        preservedData.remove(key);
         teamData.put(key, data);
+    }
+
+    void preserveData(String key, NBTBase data) {
+        if (data != null) {
+            teamData.remove(key);
+            preservedData.put(key, data.copy());
+        }
+    }
+
+    Map<String, NBTBase> getPreservedData() {
+        return Collections.unmodifiableMap(preservedData);
     }
 
     public ITeamData getData(String key) {

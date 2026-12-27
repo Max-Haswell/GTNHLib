@@ -20,7 +20,8 @@ public class ServerPlayerUtils {
     }
 
     public static String getPlayerName(UUID player) {
-        return UsernameCache.getLastKnownUsername(player);
+        String name = UsernameCache.getLastKnownUsername(player);
+        return name == null ? player.toString() : name;
     }
 
     public static EntityPlayer getPlayerByUUID(World world, UUID playerId) {

@@ -234,7 +234,7 @@ public class TeamCommand {
         }
 
         Team currentTeam = TeamManager.getTeamByPlayer(playerId);
-        assert currentTeam != null;
+        if (currentTeam == null) return error(sender, "gtnhlib.chat.teams.error.not_in_team");
         // Don't allow joining if player is sole owner of their team AND there are other members
         if (currentTeam.isOwner(playerId) && currentTeam.getOwners().size() == 1
                 && currentTeam.getMembers().size() > 1) {
@@ -455,6 +455,7 @@ public class TeamCommand {
         UUID playerId = player.getUniqueID();
 
         Team team = TeamManager.getTeamByPlayer(playerId);
+        if (team == null) return error(sender, "gtnhlib.chat.teams.error.not_in_team");
         if (!team.isOwner(playerId)) {
             return error(sender, "gtnhlib.chat.teams.error.not_owner_disband");
         }
