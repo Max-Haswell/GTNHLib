@@ -66,7 +66,7 @@ class ConfigFieldParserTest {
 
     @Test
     void modDefaultsAllowEmptyArraysAndPreserveExplicitStringEntries() throws Exception {
-        Configuration config = config(directory);
+        Configuration config = config();
         ConfigFieldParser.loadField(null, field("emptyInts"), config, "arrays", "emptyInts");
         ConfigFieldParser.loadField(null, field("emptyDoubles"), config, "arrays", "emptyDoubles");
         ConfigFieldParser.loadField(null, field("emptyStrings"), config, "arrays", "emptyStrings");
