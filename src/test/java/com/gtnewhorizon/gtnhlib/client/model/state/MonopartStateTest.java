@@ -62,7 +62,8 @@ class MonopartStateTest {
     }
 
     private static ContextualState state(Facing facing, Half half) {
-        return ContextualStateFixtures.create(FACING, HALF).with(FACING, facing).with(HALF, half);
+        // not ContextualState.with(...): that interns the state through BlockStates, which needs a running game
+        return ContextualStateFixtures.createWithSavedValues(new Object[] { facing, half }, FACING, HALF);
     }
 
     private static StateModelMap parseVariants(String variants) {
