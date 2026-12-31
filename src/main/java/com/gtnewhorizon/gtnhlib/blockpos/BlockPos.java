@@ -1,5 +1,6 @@
 package com.gtnewhorizon.gtnhlib.blockpos;
 
+import java.util.Collections;
 import java.util.Iterator;
 
 import net.minecraft.world.ChunkPosition;
@@ -117,6 +118,10 @@ public class BlockPos extends Vector3i implements IMutableBlockPos {
      */
     public static Iterable<BlockPos> getAllInBox(final int xMin, final int yMin, final int zMin, final int xMax,
             final int yMax, final int zMax) {
+        if (xMin > xMax || yMin > yMax || zMin > zMax) {
+            // An inverted box has no positions; iterating one would never terminate
+            return () -> Collections.<BlockPos>emptyIterator();
+        }
         return new Iterable<>() {
 
             public Iterator<BlockPos> iterator() {

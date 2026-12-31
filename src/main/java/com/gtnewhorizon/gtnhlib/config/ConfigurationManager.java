@@ -449,8 +449,10 @@ public class ConfigurationManager {
         }
 
         Config cfg = getClassOrBaseAnnotation(configClass, Config.class);
-        // Config annotation can't be null at this point
-        assert cfg != null;
+        if (cfg == null) {
+            throw new ConfigException(
+                    "No @Config annotation found on " + configClass.getName() + " or its enclosing classes");
+        }
 
         String categoryName = pattern.fullyQualified() ? category.getQualifiedName() : category.getName();
         if (fieldName == null) name = categoryName;

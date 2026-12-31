@@ -47,10 +47,17 @@ public class ModelDeserializer implements JsonDeserializer<JSONModel> {
     private static Vector3f loadVec3(JsonObject in, String name) {
 
         final JsonArray arr = in.getAsJsonArray(name);
+        if (arr == null || arr.size() < 3) {
+            throw new JsonParseException("Expected an array of 3 numbers for \"" + name + "\" in " + in);
+        }
         final Vector3f ret = new Vector3f();
 
         for (int i = 0; i < 3; ++i) {
-            ret.setComponent(i, arr.get(i).getAsFloat());
+            JsonElement component = arr.get(i);
+            if (!component.isJsonPrimitive() || !component.getAsJsonPrimitive().isNumber()) {
+                throw new JsonParseException("Expected a number at index " + i + " of \"" + name + "\" in " + in);
+            }
+            ret.setComponent(i, component.getAsFloat());
         }
 
         return ret;
@@ -64,10 +71,17 @@ public class ModelDeserializer implements JsonDeserializer<JSONModel> {
     private static Vector4f loadVec4(JsonObject in, String name) {
 
         final JsonArray arr = in.getAsJsonArray(name);
+        if (arr == null || arr.size() < 4) {
+            throw new JsonParseException("Expected an array of 4 numbers for \"" + name + "\" in " + in);
+        }
         final Vector4f ret = new Vector4f();
 
         for (int i = 0; i < 4; ++i) {
-            ret.setComponent(i, arr.get(i).getAsFloat());
+            JsonElement component = arr.get(i);
+            if (!component.isJsonPrimitive() || !component.getAsJsonPrimitive().isNumber()) {
+                throw new JsonParseException("Expected a number at index " + i + " of \"" + name + "\" in " + in);
+            }
+            ret.setComponent(i, component.getAsFloat());
         }
 
         return ret;
@@ -90,6 +104,9 @@ public class ModelDeserializer implements JsonDeserializer<JSONModel> {
         if (in.has("display")) {
 
             final JsonObject display = in.getAsJsonObject("display");
+            if (display == null) {
+                throw new JsonParseException("\"display\" is not an object: " + in.get("display"));
+            }
 
             for (Map.Entry<String, JsonElement> j : display.entrySet()) {
 
@@ -97,7 +114,12 @@ public class ModelDeserializer implements JsonDeserializer<JSONModel> {
                 final Position pos = Position.getByName(name);
 
                 if (pos != null) {
-                    ret.put(pos, loadADisplay(j.getValue().getAsJsonObject()));
+                    JsonObject displayEntry = j.getValue().getAsJsonObject();
+                    if (displayEntry == null) {
+                        throw new JsonParseException(
+                                "Display \"" + name + "\" is not an object: " + j.getValue());
+                    }
+                    ret.put(pos, loadADisplay(displayEntry));
                 }
             }
         }
@@ -110,7 +132,11 @@ public class ModelDeserializer implements JsonDeserializer<JSONModel> {
         final var textures = new Object2ObjectOpenHashMap<String, String>();
 
         if (in.has("textures")) {
-            for (Map.Entry<String, JsonElement> e : in.getAsJsonObject("textures").entrySet()) {
+            JsonObject texturesObject = in.getAsJsonObject("textures");
+            if (texturesObject == null) {
+                throw new JsonParseException("\"textures\" is not an object: " + in.get("textures"));
+            }
+            for (Map.Entry<String, JsonElement> e : texturesObject.entrySet()) {
                 String s = e.getValue().getAsString();
 
                 // The key is always a variable, so prepend accordingly
@@ -149,11 +175,17 @@ public class ModelDeserializer implements JsonDeserializer<JSONModel> {
 
         final List<ModelElement.Face> ret = new ObjectArrayList<>();
         final JsonObject json = in.getAsJsonObject("faces");
+        if (json == null) {
+            throw new JsonParseException("Model element is missing its \"faces\" object: " + in);
+        }
 
         for (Map.Entry<String, JsonElement> e : json.entrySet()) {
 
             final ForgeDirection side = fromName(e.getKey());
             final JsonObject face = e.getValue().getAsJsonObject();
+            if (face == null) {
+                throw new JsonParseException("Face \"" + e.getKey() + "\" is not an object: " + e.getValue());
+            }
 
             final Vector4f uv = (face.has("uv")) ? loadVec4(face, "uv") : null;
             String texture = JsonUtil.loadStr(face, "texture");
@@ -174,9 +206,15 @@ public class ModelDeserializer implements JsonDeserializer<JSONModel> {
         if (in.has("elements")) {
 
             final JsonArray arr = in.getAsJsonArray("elements");
+            if (arr == null) {
+                throw new JsonParseException("\"elements\" is not an array: " + in.get("elements"));
+            }
             for (JsonElement e : arr) {
 
                 final JsonObject json = e.getAsJsonObject();
+                if (json == null) {
+                    throw new JsonParseException("Model element is not an object: " + e);
+                }
                 final String name = JsonUtil.loadStr(json, "name", "");
                 final Vector3f from = loadVec3(json, "from").div(16);
                 final Vector3f to = loadVec3(json, "to").div(16);
@@ -201,8 +239,9 @@ public class ModelDeserializer implements JsonDeserializer<JSONModel> {
         final String parent = JsonUtil.loadStr(in, "parent", null);
         ResourceLoc.ModelLoc parentId = null;
         if (parent != null && !parent.isEmpty()) {
-            if (parent.contains(":")) {
-                parentId = new ResourceLoc.ModelLoc(parent.split(":")[0], parent.split(":")[1]);
+            int separator = parent.indexOf(':');
+            if (separator >= 0) {
+                parentId = new ResourceLoc.ModelLoc(parent.substring(0, separator), parent.substring(separator + 1));
             } else {
                 parentId = new ResourceLoc.ModelLoc("minecraft", parent);
             }

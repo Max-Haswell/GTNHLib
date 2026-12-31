@@ -111,7 +111,7 @@ public class BlockStateCommand extends CommandBase {
                     else if (v instanceof Boolean)
                         valueColor = (boolean) v ? EnumChatFormatting.GREEN : EnumChatFormatting.RED;
 
-                    if (prop.getName() == "meta") sendChatToPlayer(
+                    if ("meta".equals(prop.getName())) sendChatToPlayer(
                             player,
                             String.format(
                                     "%smeta: %d (0b%s)%s",

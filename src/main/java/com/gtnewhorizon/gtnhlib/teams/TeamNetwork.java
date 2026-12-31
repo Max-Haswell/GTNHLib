@@ -6,6 +6,8 @@ import java.util.Map.Entry;
 import java.util.UUID;
 
 import net.minecraft.entity.player.EntityPlayerMP;
+import javax.annotation.Nullable;
+
 import net.minecraft.nbt.NBTTagCompound;
 
 import org.apache.commons.lang3.tuple.Pair;
@@ -17,14 +19,19 @@ import com.gtnewhorizon.gtnhlib.network.teams.TeamInfoSync;
 public class TeamNetwork {
 
     public static void sendPlayerAllTeamData(EntityPlayerMP player, Team team) {
-        NetworkHandler.instance.sendTo(createTeamInfoSyncPacket(player.getUniqueID()), player);
+        sendTeamInfoSync(player.getUniqueID(), player);
         NetworkHandler.instance.sendTo(createCompleteTeamDataSyncPacket(team), player);
     }
 
-    protected static TeamInfoSync createTeamInfoSyncPacket(UUID player) {
+    protected static @Nullable TeamInfoSync createTeamInfoSyncPacket(UUID player) {
         Team playerTeam = TeamManager.getTeamByPlayer(player);
-        assert playerTeam != null;
+        if (playerTeam == null) return null;
         return new TeamInfoSync(playerTeam.getTeamId(), playerTeam.getTeamName(), playerTeam.getRole(player));
+    }
+
+    static void sendTeamInfoSync(UUID playerUuid, EntityPlayerMP player) {
+        TeamInfoSync packet = createTeamInfoSyncPacket(playerUuid);
+        if (packet != null) NetworkHandler.instance.sendTo(packet, player);
     }
 
     protected static TeamDataSync createCompleteTeamDataSyncPacket(Team team) {

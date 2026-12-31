@@ -18,7 +18,7 @@ public class FilesUtil {
                     Runtime.getRuntime().exec(new String[] { "/usr/bin/open", uri.toString() });
                     return;
                 } catch (IOException e) {
-                    e.printStackTrace();
+                    GTNHLib.LOG.warn("Failed to open {}", uri, e);
                 }
             }
             case WINDOWS -> {
@@ -27,7 +27,7 @@ public class FilesUtil {
                             .exec(new String[] { "rundll32", "url.dll,FileProtocolHandler", uri.toString() });
                     return;
                 } catch (IOException e) {
-                    e.printStackTrace();
+                    GTNHLib.LOG.warn("Failed to open {}", uri, e);
                 }
             }
             case LINUX -> {
@@ -35,7 +35,7 @@ public class FilesUtil {
                     Runtime.getRuntime().exec(new String[] { "xdg-open", uri.toString() });
                     return;
                 } catch (IOException e) {
-                    e.printStackTrace();
+                    GTNHLib.LOG.warn("Failed to open {}", uri, e);
                 }
             }
             default -> {}
@@ -47,13 +47,13 @@ public class FilesUtil {
             final Object getDesktop = aClass.getMethod("getDesktop").invoke(null);
             aClass.getMethod("browse", URI.class).invoke(getDesktop, uri);
         } catch (Exception e) {
-            e.printStackTrace();
+            GTNHLib.LOG.warn("Failed to open {}", uri, e);
             openViaSystemClass = true;
         }
 
         if (openViaSystemClass) {
             GTNHLib.LOG.debug("Opening via system class!");
-            Sys.openURL("file://" + uri);
+            Sys.openURL(uri.toString());
         }
     }
 

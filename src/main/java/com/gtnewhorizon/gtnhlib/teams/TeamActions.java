@@ -35,7 +35,7 @@ public class TeamActions {
         MinecraftForge.EVENT_BUS.post(new TeamEvents.TeamRenameEvent(team, oldName, newName, adminAction));
 
         TeamManager.forEachOnlineTeamMember(team, member -> {
-            NetworkHandler.instance.sendTo(TeamNetwork.createTeamInfoSyncPacket(member.getUniqueID()), member);
+            TeamNetwork.sendTeamInfoSync(member.getUniqueID(), member);
             success(
                     member,
                     adminAction ? "gtnhlib.chat.teams.message.admin_renamed_team"
@@ -85,8 +85,10 @@ public class TeamActions {
         // Leave current team first. If the team would be disbanded, merge it into the new team automatically.
         UUID playerId = player.getUniqueID();
         Team oldTeam = TeamManager.getTeamByPlayer(playerId);
-        assert oldTeam != null;
-        if (oldTeam.getMembers().size() == 1) {
+        if (oldTeam == null) {
+            // The player is not in a team; just join the inviting team
+            invitingTeam.addMember(playerId);
+        } else if (oldTeam.getMembers().size() == 1) {
             TeamManager.mergeTeams(invitingTeam, oldTeam);
         } else {
             TeamManager.transferTeamData(oldTeam, invitingTeam, playerId, TeamDataTransferReason.JoinedExistingTeam);
@@ -113,8 +115,7 @@ public class TeamActions {
         TeamManager.forEachOnlineTeamMember(invitingTeam, member -> {
             NetworkHandler.instance.sendTo(newTeamData, member);
             if (member.getUniqueID().equals(playerId)) {
-                NetworkHandler.instance
-                        .sendTo(TeamNetwork.createTeamInfoSyncPacket(player.getUniqueID()), (EntityPlayerMP) player);
+                TeamNetwork.sendTeamInfoSync(player.getUniqueID(), (EntityPlayerMP) player);
                 success(
                         member,
                         "gtnhlib.chat.teams.message.joined_team",
@@ -179,7 +180,13 @@ public class TeamActions {
     public static void onLeave(EntityPlayer player) {
         UUID playerId = player.getUniqueID();
         Team oldTeam = TeamManager.getTeamByPlayer(playerId);
-        assert oldTeam != null;
+        if (oldTeam == null) {
+            // The player is not in a team (should not happen); give them a solo team and sync it
+            Team soloTeam = TeamManager.createTeam(player.getCommandSenderName(), playerId);
+            soloTeam.markDirty();
+            TeamNetwork.sendPlayerAllTeamData((EntityPlayerMP) player, soloTeam);
+            return;
+        }
         String teamName = oldTeam.getTeamName();
         oldTeam.removeMember(playerId);
 
@@ -224,7 +231,7 @@ public class TeamActions {
             TeamManager.forEachOnlineTeamMember(team, member -> {
                 success(member, "gtnhlib.chat.teams.message.promoted_to_owner", playerComp);
                 if (member.getUniqueID().equals(target)) {
-                    NetworkHandler.instance.sendTo(TeamNetwork.createTeamInfoSyncPacket(target), member);
+                    TeamNetwork.sendTeamInfoSync(target, member);
                 }
             });
             if (adminAction && admin != null) {
@@ -243,7 +250,7 @@ public class TeamActions {
             TeamManager.forEachOnlineTeamMember(team, member -> {
                 success(member, "gtnhlib.chat.teams.message.promoted_to_officer", playerComp);
                 if (member.getUniqueID().equals(target)) {
-                    NetworkHandler.instance.sendTo(TeamNetwork.createTeamInfoSyncPacket(target), member);
+                    TeamNetwork.sendTeamInfoSync(target, member);
                 }
             });
             if (adminAction && admin != null) {
@@ -269,7 +276,7 @@ public class TeamActions {
             TeamManager.forEachOnlineTeamMember(team, member -> {
                 success(member, "gtnhlib.chat.teams.message.demoted_to_officer", playerComp);
                 if (member.getUniqueID().equals(target)) {
-                    NetworkHandler.instance.sendTo(TeamNetwork.createTeamInfoSyncPacket(target), member);
+                    TeamNetwork.sendTeamInfoSync(target, member);
                 }
             });
             if (adminAction && admin != null) {
@@ -288,7 +295,7 @@ public class TeamActions {
             TeamManager.forEachOnlineTeamMember(team, member -> {
                 success(member, "gtnhlib.chat.teams.message.demoted_to_member", playerComp);
                 if (member.getUniqueID().equals(target)) {
-                    NetworkHandler.instance.sendTo(TeamNetwork.createTeamInfoSyncPacket(target), member);
+                    TeamNetwork.sendTeamInfoSync(target, member);
                 }
             });
             if (adminAction && admin != null) {
@@ -359,7 +366,7 @@ public class TeamActions {
 
         TeamDataSync dataPacket = TeamNetwork.createCompleteTeamDataSyncPacket(target);
         TeamManager.forEachOnlineTeamMember(target, member -> {
-            NetworkHandler.instance.sendTo(TeamNetwork.createTeamInfoSyncPacket(member.getUniqueID()), member);
+            TeamNetwork.sendTeamInfoSync(member.getUniqueID(), member);
             NetworkHandler.instance.sendTo(dataPacket, member);
             member.addChatMessage(notification);
         });
@@ -405,7 +412,7 @@ public class TeamActions {
             newTeam.markDirty();
             newTeamsByMember.put(uuid, newTeam);
             TeamManager.forEachOnlineTeamMember(newTeam, member -> {
-                NetworkHandler.instance.sendTo(TeamNetwork.createTeamInfoSyncPacket(member.getUniqueID()), member);
+                TeamNetwork.sendTeamInfoSync(member.getUniqueID(), member);
                 TeamNetwork.sendPlayerAllTeamData(member, newTeam);
                 member.addChatMessage(notice);
             });

@@ -41,7 +41,10 @@ public class DisplayListSyncValue extends AbstractGenericSyncValue<DisplayListSy
         final Team viewTeam;
         if (viewTeamTmp == null) {
             viewTeam = TeamManager.getTeamByPlayer(data.getPlayer().getUniqueID());
-            assert viewTeam != null;
+            if (viewTeam == null) {
+                // The player has no team to show either; leave the list empty instead of crashing the GUI sync
+                return displayItems;
+            }
             data.currentView = new GuiView(data.currentView.type(), viewTeam.getTeamId());
         } else {
             viewTeam = viewTeamTmp;

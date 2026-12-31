@@ -1,5 +1,6 @@
 package com.gtnewhorizon.gtnhlib.noise;
 
+import java.util.Objects;
 import java.util.Random;
 import java.util.function.Supplier;
 
@@ -15,6 +16,20 @@ public class OctavesSampler implements NoiseSampler {
     private final double[] normalizedAmplitudes, scales;
 
     public OctavesSampler(@Nullable NoiseSampler @NotNull [] samplers, double[] amplitudes, double[] scales) {
+        Objects.requireNonNull(samplers, "samplers");
+        Objects.requireNonNull(amplitudes, "amplitudes");
+        Objects.requireNonNull(scales, "scales");
+        if (amplitudes.length != samplers.length || scales.length != samplers.length) {
+            throw new IllegalArgumentException(
+                    "samplers, amplitudes and scales must have the same length (got "
+                            + samplers.length
+                            + ", "
+                            + amplitudes.length
+                            + ", "
+                            + scales.length
+                            + ")");
+        }
+
         int samplerCount = 0;
 
         for (NoiseSampler s : samplers) {
@@ -31,7 +46,8 @@ public class OctavesSampler implements NoiseSampler {
             sum += amp;
         }
 
-        double norm = 1d / sum;
+        // Zero amplitudes everywhere would normalize to NaN; silence is the sane result instead
+        double norm = sum == 0 ? 0 : 1d / sum;
 
         int samplerCursor = 0;
         for (int i = 0; i < samplers.length; i++) {
@@ -45,6 +61,9 @@ public class OctavesSampler implements NoiseSampler {
     }
 
     public OctavesSampler(Supplier<NoiseSampler> samplers, int octaves) {
+        if (octaves < 0) {
+            throw new IllegalArgumentException("octaves must not be negative (got " + octaves + ")");
+        }
         this.octaves = new NoiseSampler[octaves];
         this.normalizedAmplitudes = new double[octaves];
         this.scales = new double[octaves];
@@ -59,7 +78,7 @@ public class OctavesSampler implements NoiseSampler {
             sum += amp;
         }
 
-        double norm = 1d / sum;
+        double norm = sum == 0 ? 0 : 1d / sum;
 
         for (int i = 0; i < octaves; i++) {
             this.normalizedAmplitudes[i] *= norm;
