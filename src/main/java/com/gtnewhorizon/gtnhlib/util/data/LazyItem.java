@@ -34,7 +34,11 @@ public class LazyItem extends Lazy<ImmutableItemMeta> implements ImmutableItemMe
 
     public LazyItem(IMod mod, String itemName, int meta) {
         super(() -> {
-            if (!mod.isModLoaded()) return null;
+            // Throwing instead of returning null: Lazy caches a null result forever, so an item whose mod loads
+            // later would never become available. Throwing leaves the Lazy uninitialized, and the next get()
+            // retries.
+            if (!mod.isModLoaded()) throw new IllegalStateException(
+                    "cannot get() LazyItem " + mod.getID() + ":" + itemName + " because its mod is not loaded");
 
             Item item = GameRegistry.findItem(mod.getID(), itemName);
 
@@ -52,11 +56,13 @@ public class LazyItem extends Lazy<ImmutableItemMeta> implements ImmutableItemMe
 
     public LazyItem(IMod mod, ItemStackSupplier getter) {
         super(() -> {
-            if (!mod.isModLoaded()) return null;
+            if (!mod.isModLoaded()) throw new IllegalStateException(
+                    "cannot get() LazyItem " + mod.getID() + " because its mod is not loaded");
 
             ItemStack stack = getter.get();
 
-            if (stack == null || stack.getItem() == null) return null;
+            if (stack == null || stack.getItem() == null) throw new IllegalStateException(
+                    "could not find item from supplier for mod " + mod.getID());
 
             return new ItemMeta(stack.getItem(), ItemUtil.getStackMeta(stack));
         });
@@ -66,11 +72,13 @@ public class LazyItem extends Lazy<ImmutableItemMeta> implements ImmutableItemMe
 
     public LazyItem(IMod mod, ItemSupplier getter, int meta) {
         super(() -> {
-            if (!mod.isModLoaded()) return null;
+            if (!mod.isModLoaded()) throw new IllegalStateException(
+                    "cannot get() LazyItem " + mod.getID() + " because its mod is not loaded");
 
             Item item = getter.get();
 
-            if (item == null) return null;
+            if (item == null) throw new IllegalStateException(
+                    "could not find item from supplier for mod " + mod.getID());
 
             return new ItemMeta(item, meta);
         });
@@ -106,9 +114,13 @@ public class LazyItem extends Lazy<ImmutableItemMeta> implements ImmutableItemMe
     public boolean matches(Item other, int metaOther) {
         if (!isLoaded()) return false;
 
-        ImmutableItemMeta bm = get();
-
-        if (bm == null) return false;
+        final ImmutableItemMeta bm;
+        try {
+            bm = get();
+        } catch (IllegalStateException e) {
+            // Item not (yet) available: nothing can match it.
+            return false;
+        }
 
         return bm.getItem() == other
                 && (bm.getItemMeta() == metaOther || bm.getItemMeta() == OreDictionary.WILDCARD_VALUE
@@ -123,16 +135,19 @@ public class LazyItem extends Lazy<ImmutableItemMeta> implements ImmutableItemMe
     }
 
     /**
-     * Converts this LazyItem to an ItemStack. Returns null if the parent mod isn't loaded, or if the contained
-     * ImmutableItemMeta is null.
+     * Converts this LazyItem to an ItemStack. Returns null if the parent mod isn't loaded, or if the item is not
+     * (yet) available.
      */
     @Override
     public ItemStack toStack(int amount) {
         if (!isLoaded()) return null;
 
-        ImmutableItemMeta bm = get();
-
-        if (bm == null) return null;
+        final ImmutableItemMeta bm;
+        try {
+            bm = get();
+        } catch (IllegalStateException e) {
+            return null;
+        }
 
         return bm.toStack(amount);
     }

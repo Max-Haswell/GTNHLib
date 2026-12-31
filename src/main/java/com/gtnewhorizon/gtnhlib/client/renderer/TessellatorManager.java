@@ -362,8 +362,17 @@ public class TessellatorManager {
     public static CallbackTessellator startCapturingDirect(TessellatorCallback callback) {
         final CallbackTessellator tessellator = mainInstanceInStack ? new CallbackTessellator(DEFAULT_BUFFER_SIZE)
                 : mainCallbackInstance;
-        VertexCallbackManager.pushCallback(tessellator, callback);
+        // Slot the tessellator first: if the direct stack overflows, the callback stack must stay untouched.
+        // (The previous order pushed the callback first, leaving the two stacks out of sync on overflow.)
         setDirectTessellator(tessellator);
+        try {
+            VertexCallbackManager.pushCallback(tessellator, callback);
+        } catch (Throwable t) {
+            // Roll back the direct slot without onRemovedFromStack(): nothing was pushed to pop.
+            directTessellators[directTessellatorIndex--] = null;
+            mainInstanceInStack = mainInstanceInStack && tessellator.baseBuffer != Tessellator.byteBuffer;
+            throw t;
+        }
         return tessellator;
     }
 

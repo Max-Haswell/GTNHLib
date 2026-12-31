@@ -87,7 +87,7 @@ public class AutoShaderUpdater {
             }
             if (!watchedPaths.contains(parent)) {
                 parent.register(watchService, StandardWatchEventKinds.ENTRY_MODIFY);
-                System.out.println("Listening for shader changes in " + parent);
+                GTNHLib.LOG.info("Listening for shader changes in {}", parent);
                 watchedPaths.add(parent);
             }
             listeningShaders.add(

@@ -49,11 +49,16 @@ public class LazyBlock extends Lazy<ImmutableBlockMeta> implements ImmutableBloc
 
     public LazyBlock(IMod mod, BlockSupplier getter, int meta) {
         super(() -> {
-            if (!mod.isModLoaded()) return null;
+            // Throwing instead of returning null: Lazy caches a null result forever, so a block that simply
+            // is not registered yet at first access would never become available. Throwing leaves the Lazy
+            // uninitialized, and the next get() retries.
+            if (!mod.isModLoaded()) throw new IllegalStateException(
+                    "cannot get() LazyBlock " + mod.getID() + " because its mod is not loaded");
 
             Block block = getter.get();
 
-            if (block == null) return null;
+            if (block == null) throw new IllegalStateException(
+                    "could not find block from supplier for mod " + mod.getID());
 
             return new BlockMeta(block, meta);
         });
@@ -89,8 +94,14 @@ public class LazyBlock extends Lazy<ImmutableBlockMeta> implements ImmutableBloc
     public boolean matches(Block other, int metaOther) {
         if (!isPresent()) return false;
 
-        ImmutableBlockMeta bm = get();
+        final ImmutableBlockMeta bm;
+        try {
+            bm = get();
+        } catch (IllegalStateException e) {
+            // Block not (yet) available: nothing can match it.
+            return false;
+        }
 
-        return bm == null ? false : bm.matches(other, metaOther);
+        return bm.matches(other, metaOther);
     }
 }
