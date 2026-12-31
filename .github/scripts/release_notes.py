@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Render the fork's Russian GitHub release notes from commits or a curated list."""
+"""Render the fork's Russian GitHub release notes from commits or a curated list.
+
+Release layout, following the v14 release: title `GTNHLib - vN`; body sections
+`### Внесённые изменения` (a numbered table of changes with commit links), a `---`
+separator, then `### Установка` with the three installation steps.
+"""
 
 import argparse
 import json
@@ -87,7 +92,7 @@ def render(tag, repository, server, changes):
     base = f"{server.rstrip('/')}/{repository}"
     asset = f"GTNHLib-{tag}.jar"
     lines = [
-        "## Внесённые изменения",
+        "### Внесённые изменения",
         "",
         "| # | Описание изменения | Коммит |",
         "| --- | --- | --- |",
@@ -97,7 +102,9 @@ def render(tag, repository, server, changes):
     lines.extend(
         [
             "",
-            "## Установка",
+            "---",
+            "",
+            "### Установка",
             "",
             f"1. Скачайте [**{asset}**]({base}/releases/download/{tag}/{asset}) из раздела с файлами релиза ниже.",
             "2. Установите Minecraft **1.7.10** с **Forge 10.13.4.1614** и [UniMixins 0.1.23 или новее](https://github.com/LegacyModdingMC/UniMixins/releases), если они ещё не установлены. Для UniMixins нужен файл `unimixins-all` (не `-dev`).",

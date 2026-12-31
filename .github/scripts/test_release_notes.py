@@ -36,9 +36,10 @@ class ReleaseNotesTest(unittest.TestCase):
         notes = release_notes.render(
             "v2", "Example/GTNHLib", "https://github.com/", [("1234567890abcdef", "Исправление")]
         )
-        self.assertIn("## Внесённые изменения\n\n| # | Описание изменения | Коммит |", notes)
+        self.assertIn("### Внесённые изменения\n\n| # | Описание изменения | Коммит |", notes)
         self.assertIn("| 1 | Исправление | [`1234567`](https://github.com/Example/GTNHLib/commit/1234567890abcdef) |", notes)
-        self.assertIn("## Установка\n\n1. Скачайте [**GTNHLib-v2.jar**]", notes)
+        self.assertIn("|\n\n---\n\n### Установка\n\n1. Скачайте [**GTNHLib-v2.jar**]", notes)
+        self.assertNotIn("\n## ", notes)
         self.assertIn("из раздела с файлами релиза ниже", notes)
         self.assertIn("https://github.com/Example/GTNHLib/releases/download/v2/GTNHLib-v2.jar", notes)
         self.assertIn("2. Установите Minecraft **1.7.10** с **Forge 10.13.4.1614**", notes)
