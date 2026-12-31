@@ -168,6 +168,12 @@ public final class WavefrontVBOBuilder {
             throws ModelFormatException {
         final int length = fastSplit(line, ' ', 2, tokens);
 
+        if (length < 2) {
+            // Without this check, tokens[1] would read stale content from the reused token buffer (or null).
+            throw new ModelFormatException(
+                    "Vertex at line " + lineCount + " has fewer than 2 coordinates: '" + line + "'");
+        }
+
         try {
             if (length == 3) {
                 return new Vector3f(
@@ -185,7 +191,11 @@ public final class WavefrontVBOBuilder {
 
     static Vector3f parseNormal(final String line, final int lineCount, final String[] tokens)
             throws ModelFormatException {
-        fastSplit(line, ' ', 3, tokens);
+        final int length = fastSplit(line, ' ', 3, tokens);
+
+        if (length < 3) {
+            throw new ModelFormatException("Normal at line " + lineCount + " has fewer than 3 coordinates: '" + line + "'");
+        }
 
         try {
             return new Vector3f(Float.parseFloat(tokens[0]), Float.parseFloat(tokens[1]), Float.parseFloat(tokens[2]));
@@ -196,7 +206,12 @@ public final class WavefrontVBOBuilder {
 
     static Vector2f parseTextureCoordinate(final String line, final int lineCount, final String[] tokens)
             throws ModelFormatException {
-        fastSplit(line, ' ', 3, tokens);
+        final int length = fastSplit(line, ' ', 3, tokens);
+
+        if (length < 2) {
+            throw new ModelFormatException(
+                    "Texture coordinate at line " + lineCount + " has fewer than 2 coordinates: '" + line + "'");
+        }
 
         try {
             return new Vector2f(Float.parseFloat(tokens[0]), 1 - Float.parseFloat(tokens[1]));
@@ -207,6 +222,28 @@ public final class WavefrontVBOBuilder {
 
     static String parseGroup(final String line) throws ModelFormatException {
         return line.substring(line.indexOf(' ') + 1);
+    }
+
+    /**
+     * Resolves a face index token to a 0-based list index. OBJ indices are 1-based, and negative indices count back
+     * from the most recently defined element (-1 is the last one). Malformed or out-of-range references produce a
+     * {@link ModelFormatException} naming the line, instead of a raw {@link NumberFormatException} or
+     * {@link IndexOutOfBoundsException}.
+     */
+    static int resolveIndex(final String token, final int size, final int lineCount)
+            throws ModelFormatException {
+        final int parsed;
+        try {
+            parsed = Integer.parseInt(token);
+        } catch (NumberFormatException e) {
+            throw new ModelFormatException("Invalid face index '" + token + "' at line " + lineCount, e);
+        }
+        final int index = parsed < 0 ? size + parsed : parsed - 1;
+        if (parsed == 0 || index < 0 || index >= size) {
+            throw new ModelFormatException(
+                    "Face index " + parsed + " at line " + lineCount + " is out of range for " + size + " elements");
+        }
+        return index;
     }
 
     private void tessellateFace(final Tessellator tessellator, final String line, final int lineCount)
@@ -264,14 +301,15 @@ public final class WavefrontVBOBuilder {
                     for (int i = 0; i < length; i++) {
                         fastSplit(tokens[i], '/', 0, subTokens);
 
-                        vertices[i] = this.vertices.get(Integer.parseInt(subTokens[0]) - 1);
-                        textureCoordinates[i] = this.textureCoordinates.get(Integer.parseInt(subTokens[1]) - 1);
+                        vertices[i] = this.vertices.get(resolveIndex(subTokens[0], this.vertices.size(), lineCount));
+                        textureCoordinates[i] = this.textureCoordinates
+                                .get(resolveIndex(subTokens[1], this.textureCoordinates.size(), lineCount));
                     }
                 } else {
                     for (int i = 0; i < length; i++) {
                         fastSplit(tokens[i], '/', 0, subTokens);
 
-                        vertices[i] = this.vertices.get(Integer.parseInt(subTokens[0]) - 1);
+                        vertices[i] = this.vertices.get(resolveIndex(subTokens[0], this.vertices.size(), lineCount));
                     }
                 }
             }
@@ -281,13 +319,14 @@ public final class WavefrontVBOBuilder {
                     final String token = tokens[i];
                     final int index = token.indexOf("//");
 
-                    vertices[i] = this.vertices.get(Integer.parseInt(token.substring(0, index)) - 1);
+                    vertices[i] = this.vertices
+                            .get(resolveIndex(token.substring(0, index), this.vertices.size(), lineCount));
                 }
             }
             case FORMAT_V -> {
                 // f v1 v2 v3 ...
                 for (int i = 0; i < length; i++) {
-                    vertices[i] = this.vertices.get(Integer.parseInt(tokens[i]) - 1);
+                    vertices[i] = this.vertices.get(resolveIndex(tokens[i], this.vertices.size(), lineCount));
                 }
             }
         }

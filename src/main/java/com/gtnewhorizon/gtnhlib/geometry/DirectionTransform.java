@@ -24,7 +24,10 @@ public interface DirectionTransform extends Function<ForgeDirection, ForgeDirect
     }
 
     default DirectionTransform precalculated() {
-        ForgeDirection[] transform = new ForgeDirection[6];
+        // Sized for all ForgeDirections, including UNKNOWN (ordinal 6), which VALID_DIRECTIONS excludes;
+        // a 6-element table threw ArrayIndexOutOfBoundsException on apply(UNKNOWN).
+        ForgeDirection[] transform = new ForgeDirection[ForgeDirection.values().length];
+        transform[ForgeDirection.UNKNOWN.ordinal()] = ForgeDirection.UNKNOWN;
 
         for (ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
             transform[dir.ordinal()] = this.apply(dir);
@@ -34,7 +37,8 @@ public interface DirectionTransform extends Function<ForgeDirection, ForgeDirect
     }
 
     default DirectionTransform inverse() {
-        ForgeDirection[] transform = new ForgeDirection[6];
+        ForgeDirection[] transform = new ForgeDirection[ForgeDirection.values().length];
+        transform[ForgeDirection.UNKNOWN.ordinal()] = ForgeDirection.UNKNOWN;
 
         for (ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
             transform[this.apply(dir).ordinal()] = dir;

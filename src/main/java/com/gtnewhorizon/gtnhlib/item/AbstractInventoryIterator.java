@@ -1,5 +1,7 @@
 package com.gtnewhorizon.gtnhlib.item;
 
+import java.util.NoSuchElementException;
+
 import net.minecraft.inventory.IInventory;
 import net.minecraft.item.ItemStack;
 
@@ -64,6 +66,9 @@ public abstract class AbstractInventoryIterator implements InventoryIterator {
 
     @Override
     public ImmutableItemStack next() {
+        if (!hasNext()) {
+            throw new NoSuchElementException();
+        }
         last = i++;
 
         pooled.stack = getStackInSlot(slots[last]);
@@ -77,20 +82,26 @@ public abstract class AbstractInventoryIterator implements InventoryIterator {
 
     @Override
     public ImmutableItemStack previous() {
+        if (!hasPrevious()) {
+            throw new NoSuchElementException();
+        }
         last = --i;
 
         pooled.stack = getStackInSlot(slots[last]);
         return pooled.stack == null || !canAccess(pooled.stack, slots[last]) ? null : pooled;
     }
 
+    // ListIterator contract: indices into the slot sequence, not the inventory slot numbers.
+    // (The previous implementation returned slots[last ± 1], which also threw ArrayIndexOutOfBoundsException
+    // at the ends of the iteration.)
     @Override
     public int nextIndex() {
-        return slots[last + 1];
+        return i;
     }
 
     @Override
     public int previousIndex() {
-        return slots[last - 1];
+        return i - 1;
     }
 
     @Override

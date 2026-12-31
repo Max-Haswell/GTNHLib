@@ -152,53 +152,57 @@ public final class CCWavefrontBuilder {
 
         if (isQuads) {
             if (length == 4) {
-                faceConsumer.parse(tokens, 0);
-                faceConsumer.parse(tokens, 3);
-                faceConsumer.parse(tokens, 2);
-                faceConsumer.parse(tokens, 1);
+                faceConsumer.parse(tokens, 0, lineCount);
+                faceConsumer.parse(tokens, 3, lineCount);
+                faceConsumer.parse(tokens, 2, lineCount);
+                faceConsumer.parse(tokens, 1, lineCount);
             } else { // length = 3
-                faceConsumer.parse(tokens, 0);
-                faceConsumer.parse(tokens, 2);
-                faceConsumer.parse(tokens, 1);
-                faceConsumer.parse(tokens, 1);
+                faceConsumer.parse(tokens, 0, lineCount);
+                faceConsumer.parse(tokens, 2, lineCount);
+                faceConsumer.parse(tokens, 1, lineCount);
+                faceConsumer.parse(tokens, 1, lineCount);
             }
         } else {
-            faceConsumer.parse(tokens, 0);
-            faceConsumer.parse(tokens, 2);
-            faceConsumer.parse(tokens, 1);
+            faceConsumer.parse(tokens, 0, lineCount);
+            faceConsumer.parse(tokens, 2, lineCount);
+            faceConsumer.parse(tokens, 1, lineCount);
             if (length == 4) {
-                faceConsumer.parse(tokens, 0);
-                faceConsumer.parse(tokens, 3);
-                faceConsumer.parse(tokens, 2);
+                faceConsumer.parse(tokens, 0, lineCount);
+                faceConsumer.parse(tokens, 3, lineCount);
+                faceConsumer.parse(tokens, 2, lineCount);
             }
         }
     }
 
-    private void parseVTN(String[] tokens, int i) {
+    private void parseVTN(String[] tokens, int i, int lineCount) throws ModelFormatException {
         fastSplit(tokens[i], '/', 0, subTokenBuffer);
 
-        currentModel.vertices.add(this.vertices.get(Integer.parseInt(subTokenBuffer[0]) - 1));
-        currentModel.texCoords.add(this.texCoords.get(Integer.parseInt(subTokenBuffer[1]) - 1));
-        currentModel.normals.add(this.normals.get(Integer.parseInt(subTokenBuffer[2]) - 1));
+        currentModel.vertices.add(this.vertices.get(resolveIndex(subTokenBuffer[0], this.vertices.size(), lineCount)));
+        currentModel.texCoords
+                .add(this.texCoords.get(resolveIndex(subTokenBuffer[1], this.texCoords.size(), lineCount)));
+        currentModel.normals.add(this.normals.get(resolveIndex(subTokenBuffer[2], this.normals.size(), lineCount)));
     }
 
-    private void parseVT(String[] tokens, int i) {
+    private void parseVT(String[] tokens, int i, int lineCount) throws ModelFormatException {
         fastSplit(tokens[i], '/', 0, subTokenBuffer);
 
-        currentModel.vertices.add(this.vertices.get(Integer.parseInt(subTokenBuffer[0]) - 1));
-        currentModel.texCoords.add(this.texCoords.get(Integer.parseInt(subTokenBuffer[1]) - 1));
+        currentModel.vertices.add(this.vertices.get(resolveIndex(subTokenBuffer[0], this.vertices.size(), lineCount)));
+        currentModel.texCoords
+                .add(this.texCoords.get(resolveIndex(subTokenBuffer[1], this.texCoords.size(), lineCount)));
     }
 
-    private void parseVN(String[] tokens, int i) {
+    private void parseVN(String[] tokens, int i, int lineCount) throws ModelFormatException {
         final String token = tokens[i];
         final int index = token.indexOf("//");
 
-        currentModel.vertices.add(this.vertices.get(Integer.parseInt(token.substring(0, index)) - 1));
-        currentModel.normals.add(this.normals.get(Integer.parseInt(token.substring(index + 2)) - 1));
+        currentModel.vertices
+                .add(this.vertices.get(resolveIndex(token.substring(0, index), this.vertices.size(), lineCount)));
+        currentModel.normals
+                .add(this.normals.get(resolveIndex(token.substring(index + 2), this.normals.size(), lineCount)));
     }
 
-    private void parseV(String[] tokens, int i) {
-        currentModel.vertices.add(this.vertices.get(Integer.parseInt(tokens[i]) - 1));
+    private void parseV(String[] tokens, int i, int lineCount) throws ModelFormatException {
+        currentModel.vertices.add(this.vertices.get(resolveIndex(tokens[i], this.vertices.size(), lineCount)));
     }
 
     private Vector3f transformVertex(Vector3f vector) {
@@ -249,6 +253,6 @@ public final class CCWavefrontBuilder {
 
     private interface FaceConsumer {
 
-        void parse(String[] tokens, int i);
+        void parse(String[] tokens, int i, int lineCount) throws ModelFormatException;
     }
 }

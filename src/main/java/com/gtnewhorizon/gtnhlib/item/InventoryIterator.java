@@ -97,7 +97,7 @@ public interface InventoryIterator extends ListIterator<ImmutableItemStack> {
 
         @Override
         public int previousIndex() {
-            return 0;
+            return -1;
         }
 
         @Override

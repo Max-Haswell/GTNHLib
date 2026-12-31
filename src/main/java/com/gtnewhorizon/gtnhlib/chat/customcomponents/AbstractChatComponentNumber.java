@@ -45,6 +45,10 @@ public abstract class AbstractChatComponentNumber extends AbstractChatComponentC
     }
 
     private BigDecimal deserializeNumber(@NotNull JsonObject obj) {
-        return new BigDecimal(obj.get("number").getAsString());
+        JsonElement number = obj.get("number");
+        if (number == null) {
+            throw new IllegalArgumentException("Missing 'number' field in chat component JSON: " + obj);
+        }
+        return new BigDecimal(number.getAsString());
     }
 }
