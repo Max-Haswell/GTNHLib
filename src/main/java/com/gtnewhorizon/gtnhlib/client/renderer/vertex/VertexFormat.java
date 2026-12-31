@@ -64,8 +64,10 @@ public class VertexFormat {
         }
         this.vertexFlags = flags;
 
-        this.elementsArray = elements;
-        this.elements = new ObjectImmutableList<>(elements);
+        // Defensive copy: the caller owns the varargs array and could mutate it after construction, which would
+        // silently desync elementsArray from the offsets/vertexSize computed above.
+        this.elementsArray = elements.clone();
+        this.elements = new ObjectImmutableList<>(this.elementsArray);
         this.vertexSize = offset;
     }
 
@@ -239,7 +241,8 @@ public class VertexFormat {
     }
 
     public final int getVertexCount(int bufferSize) {
-        return bufferSize / vertexSize;
+        // An element-less format has vertexSize 0; avoid the ArithmeticException and report no vertices.
+        return vertexSize == 0 ? 0 : bufferSize / vertexSize;
     }
 
     public final int getVertexFlags() {

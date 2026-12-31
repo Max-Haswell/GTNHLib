@@ -63,6 +63,7 @@ public final class SavedProperty<T> extends StateProperty<T> {
      * @throws IllegalArgumentException for an argument that {@link SavedProperty} rejects
      */
     public static <E extends Enum<E>> SavedProperty<E> ofEnum(String name, E defaultValue) {
+        java.util.Objects.requireNonNull(defaultValue, "defaultValue");
         List<E> constants = ImmutableList.copyOf(defaultValue.getDeclaringClass().getEnumConstants());
         return new SavedProperty<>(name, constants, BlockProperty::nameConstant, defaultValue);
     }

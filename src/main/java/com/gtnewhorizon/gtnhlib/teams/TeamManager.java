@@ -7,6 +7,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -38,7 +39,8 @@ public class TeamManager {
     public static boolean isTeamNameValid(String name) {
         if (name == null || name.isEmpty()) return false;
         for (Team team : TEAMS) {
-            if (team.getTeamName().equals(name)) {
+            // Objects.equals: a team with a null name (bad saved data) used to NPE the whole validity check.
+            if (Objects.equals(team.getTeamName(), name)) {
                 return false;
             }
         }
@@ -72,7 +74,7 @@ public class TeamManager {
 
     public static Team getTeamByName(String teamName) {
         for (Team team : TEAMS) {
-            if (team.getTeamName().equals(teamName)) {
+            if (Objects.equals(team.getTeamName(), teamName)) {
                 return team;
             }
         }
@@ -153,7 +155,9 @@ public class TeamManager {
         MinecraftServer server = MinecraftServer.getServer();
         if (server == null) return;
         Set<UUID> members = team.getMembers();
-        for (EntityPlayerMP playerEntity : server.getConfigurationManager().playerEntityList) {
+        // Snapshot first: the consumer may kick/add players, and iterating the live playerEntityList then throws
+        // ConcurrentModificationException (same hazard ServerPlayerUtils.forAllOnlinePlayers already guards).
+        for (EntityPlayerMP playerEntity : new ArrayList<>(server.getConfigurationManager().playerEntityList)) {
             if (members.contains(playerEntity.getUniqueID())) {
                 consumer.accept(playerEntity);
             }
@@ -211,7 +215,8 @@ public class TeamManager {
     public static boolean addTeamDeduplicated(Team team) {
         if (TEAM_MAP.containsKey(team.getTeamId())) return false;
         for (Team otherTeam : TEAMS) {
-            if (team.getTeamName().equals(otherTeam.getTeamName()) && team.getOwners().equals(otherTeam.getOwners())
+            if (Objects.equals(team.getTeamName(), otherTeam.getTeamName())
+                    && team.getOwners().equals(otherTeam.getOwners())
                     && team.getMembers().equals(otherTeam.getMembers())) {
                 return false;
             }

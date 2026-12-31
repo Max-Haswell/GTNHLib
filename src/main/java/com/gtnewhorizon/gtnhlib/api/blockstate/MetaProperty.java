@@ -76,6 +76,11 @@ public final class MetaProperty<T> extends StateProperty<T> {
                             + ")");
         }
 
+        // All-null valuesByBits leaves no values at all; the documented contract is an IllegalArgumentException
+        // here, not an IndexOutOfBoundsException from getValues().get(0) in the fill loop below.
+        if (getValues().isEmpty()) {
+            throw new IllegalArgumentException("Block property '" + name + "' has no values (expected at least one non-null value)");
+        }
         List<T> filledValues = new ArrayList<>(valuesByBits);
         this.bitsByIndex = new int[getValues().size()];
         for (int bits = 0; bits < filledValues.size(); bits++) {

@@ -35,9 +35,9 @@ public class ClientTextField extends BaseTextFieldWidget<ClientTextField> {
         if (this.handler.getText().isEmpty()) {
             return "";
         }
-        if (this.handler.getText().size() > 1) {
-            throw new IllegalStateException("This widget only supports one line!");
-        }
+        // Multi-line content can arrive via paste; the old code threw IllegalStateException from getText() (e.g.
+        // mid-closeWith in TextDialog), crashing the GUI. This field is single-line by contract, so the first
+        // line is the value — matching setText(), which also only ever writes line 0.
         return this.handler.getText().get(0);
     }
 
