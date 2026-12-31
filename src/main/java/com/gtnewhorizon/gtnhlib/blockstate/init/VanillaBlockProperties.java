@@ -247,8 +247,10 @@ class VanillaBlockProperties {
                 case SOUTH -> 4;
                 case WEST -> 1;
                 case EAST -> 2;
-                case UP -> ((existing & 0b111) == 7) ? 7 : 0;
-                case DOWN -> ((existing & 0b111) == 6) ? 6 : 5;
+                // Preserve the lever's X/Z axis across ceiling<->floor flips: Z metas are 5 (floor) and 7 (ceiling),
+                // X metas are 6 (floor) and 0 (ceiling). The old checks dropped the axis in one direction each.
+                case UP -> ((existing & 0b111) == 5 || (existing & 0b111) == 7) ? 7 : 0;
+                case DOWN -> ((existing & 0b111) == 6 || (existing & 0b111) == 0) ? 6 : 5;
                 default -> 0;
                 }, meta -> switch (meta & 0b111) {
                 case 3 -> NORTH;
@@ -506,7 +508,9 @@ class VanillaBlockProperties {
             @Override
             public ForgeDirection getValue(IBlockAccess world, int x, int y, int z) {
                 int meta = world.getBlockMetadata(x, y, z);
-                if (meta == 8) {
+                // Upper half is bit 3 (metas 8/9 closed, 12/13 open); the old == 8 check missed every variant but
+                // closed-left-hinge and read facing/open bits straight out of the upper meta.
+                if ((meta & 8) != 0) {
                     y--;
                     if (!(world.getBlock(x, y, z) instanceof BlockDoor)) return UNKNOWN;
                     meta = world.getBlockMetadata(x, y, z);
@@ -523,7 +527,9 @@ class VanillaBlockProperties {
             @Override
             public void setValue(World world, int x, int y, int z, ForgeDirection value) {
                 int meta = world.getBlockMetadata(x, y, z);
-                if (meta == 8) {
+                // Upper half is bit 3 (metas 8/9 closed, 12/13 open); the old == 8 check missed every variant but
+                // closed-left-hinge and read facing/open bits straight out of the upper meta.
+                if ((meta & 8) != 0) {
                     y--;
                     if (!(world.getBlock(x, y, z) instanceof BlockDoor)) return;
                     meta = world.getBlockMetadata(x, y, z);
@@ -559,7 +565,9 @@ class VanillaBlockProperties {
             @Override
             public Boolean getValue(IBlockAccess world, int x, int y, int z) {
                 int meta = world.getBlockMetadata(x, y, z);
-                if (meta == 8) {
+                // Upper half is bit 3 (metas 8/9 closed, 12/13 open); the old == 8 check missed every variant but
+                // closed-left-hinge and read facing/open bits straight out of the upper meta.
+                if ((meta & 8) != 0) {
                     y--;
                     if (!(world.getBlock(x, y, z) instanceof BlockDoor)) return false;
                     meta = world.getBlockMetadata(x, y, z);
@@ -570,7 +578,9 @@ class VanillaBlockProperties {
             @Override
             public void setValue(World world, int x, int y, int z, Boolean value) {
                 int meta = world.getBlockMetadata(x, y, z);
-                if (meta == 8) {
+                // Upper half is bit 3 (metas 8/9 closed, 12/13 open); the old == 8 check missed every variant but
+                // closed-left-hinge and read facing/open bits straight out of the upper meta.
+                if ((meta & 8) != 0) {
                     y--;
                     if (!(world.getBlock(x, y, z) instanceof BlockDoor)) return;
                     meta = world.getBlockMetadata(x, y, z);
@@ -639,7 +649,7 @@ class VanillaBlockProperties {
             public void setValue(World world, int x, int y, int z, Integer value) {
                 if (!(world.getTileEntity(x, y, z) instanceof BlockSkullExt skull)) return;
 
-                skull.gtnhlib$setRotation(value * 16 / 360);
+                skull.gtnhlib$setRotation(((value * 16 / 360) % 16 + 16) % 16);
 
                 world.markBlockForUpdate(x, y, z);
             }

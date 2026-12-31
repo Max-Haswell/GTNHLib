@@ -42,9 +42,14 @@ public class DisplayListSync {
         data.forEach(displayItem -> displayItem.serializeInto(buffer));
     }
 
-    protected static DisplayListSync deserializeFrom(PacketBuffer buffer) {
+    protected static DisplayListSync deserializeFrom(PacketBuffer buffer) throws java.io.IOException {
         boolean forceRefresh = buffer.readBoolean();
         int size = buffer.readInt();
+        // Each entry occupies at least one byte, so a count larger than the remaining bytes (or negative) is
+        // malformed; without this the loop walks off the buffer mid-decode with a cryptic underflow error.
+        if (size < 0 || size > buffer.readableBytes()) {
+            throw new java.io.IOException("Invalid display list size: " + size);
+        }
         List<DisplayItem> data = new ArrayList<>();
         for (int i = 0; i < size; i++) {
             data.add(DisplayItem.deserializeFrom(buffer));

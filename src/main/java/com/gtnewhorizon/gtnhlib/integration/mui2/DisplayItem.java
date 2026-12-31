@@ -85,11 +85,28 @@ public record DisplayItem(@Nonnull DisplayItemType type, String text, @Nullable 
         buffer.writeBoolean(flag);
     }
 
-    public static DisplayItem deserializeFrom(PacketBuffer buffer) {
+    public static DisplayItem deserializeFrom(PacketBuffer buffer) throws java.io.IOException {
+        // Ordinals come straight off the wire; an out-of-range value must fail as a decode error, not as a bare
+        // ArrayIndexOutOfBoundsException from values()[...].
+        int typeOrdinal = buffer.readShort();
+        DisplayItemType[] types = DisplayItemType.values();
+        if (typeOrdinal < 0 || typeOrdinal >= types.length) {
+            throw new java.io.IOException("Invalid DisplayItemType ordinal: " + typeOrdinal);
+        }
+        String text = ByteBufUtils.readUTF8String(buffer);
+        TeamRole role = null;
+        if (!buffer.readBoolean()) {
+            int roleOrdinal = buffer.readShort();
+            TeamRole[] roles = TeamRole.values();
+            if (roleOrdinal < 0 || roleOrdinal >= roles.length) {
+                throw new java.io.IOException("Invalid TeamRole ordinal: " + roleOrdinal);
+            }
+            role = roles[roleOrdinal];
+        }
         return new DisplayItem(
-                DisplayItemType.values()[buffer.readShort()],
-                ByteBufUtils.readUTF8String(buffer),
-                buffer.readBoolean() ? null : TeamRole.values()[buffer.readShort()],
+                types[typeOrdinal],
+                text,
+                role,
                 new UUID(buffer.readLong(), buffer.readLong()),
                 buffer.readBoolean());
     }

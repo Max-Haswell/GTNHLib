@@ -365,7 +365,12 @@ public class BlockStateImpl implements BlockState {
     }
 
     public BlockStateImpl fromStack(ItemStack stack) {
-        ItemBlock itemBlock = (ItemBlock) Objects.requireNonNull(stack.getItem(), "Item cannot be null");
+        // Name the actual problem: a bare cast produced a ClassCastException saying nothing about the stack.
+        Objects.requireNonNull(stack, "stack");
+        if (!(stack.getItem() instanceof ItemBlock itemBlock)) {
+            throw new IllegalArgumentException(
+                    "ItemStack's item is not an ItemBlock: " + (stack.getItem() == null ? null : stack.getItem().getClass()));
+        }
 
         this.block = itemBlock.field_150939_a;
 

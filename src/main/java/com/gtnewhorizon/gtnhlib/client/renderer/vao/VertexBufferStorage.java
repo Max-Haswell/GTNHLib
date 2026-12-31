@@ -33,6 +33,12 @@ public final class VertexBufferStorage implements IVertexBuffer {
 
     @Override
     public void allocate(ByteBuffer data, int vertexCount) {
+        // glBufferStorage may only be called once per buffer; a second call silently generates GL_INVALID_OPERATION
+        // and leaves the old contents in place. Fail loudly in Java instead, mirroring update()'s guard.
+        if (allocated) {
+            throw new IllegalStateException("Immutable storage buffer was already allocated");
+        }
+        allocated = true;
         this.vertexCount = vertexCount;
         bind();
         GL44.glBufferStorage(GL15.GL_ARRAY_BUFFER, data, this.flags);

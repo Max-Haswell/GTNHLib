@@ -28,7 +28,14 @@ public record GuiView(ScreenType type, UUID currentTeam) {
     }
 
     public static GuiView readFromBuf(PacketBuffer buffer) {
-        return new GuiView(ScreenType.values()[buffer.readInt()], new UUID(buffer.readLong(), buffer.readLong()));
+        // The ordinal comes straight off the wire; fail with a named error instead of a bare
+        // ArrayIndexOutOfBoundsException from values()[...]. (Unchecked: readGuiData cannot declare IOException.)
+        int ordinal = buffer.readInt();
+        ScreenType[] types = ScreenType.values();
+        if (ordinal < 0 || ordinal >= types.length) {
+            throw new IllegalArgumentException("Invalid ScreenType ordinal: " + ordinal);
+        }
+        return new GuiView(types[ordinal], new UUID(buffer.readLong(), buffer.readLong()));
     }
 
     public static GuiView deepCopyOf(GuiView value) {
