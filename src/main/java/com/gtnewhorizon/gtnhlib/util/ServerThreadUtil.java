@@ -29,23 +29,30 @@ public class ServerThreadUtil {
     @NotNull
     private static final Queue<FutureTask<?>> futureTaskQueue = Queues.newArrayDeque();
 
+    // Written by setup() on the server thread startup path, read from arbitrary threads by callFromMainThread():
+    // without volatile, other threads could observe the stale nulls forever and reject every call.
     @Nullable
-    private static MinecraftServer server;
+    private static volatile MinecraftServer server;
 
     @Nullable
-    private static Thread serverThread;
+    private static volatile Thread serverThread;
 
     @ApiStatus.Internal
     public static void runJobs() {
-        synchronized (futureTaskQueue) {
-            while (!futureTaskQueue.isEmpty()) {
-                FutureTask<?> task = futureTaskQueue.poll();
-                try {
-                    task.run();
-                    task.get(); // result is ignored
-                } catch (ExecutionException | InterruptedException e) {
-                    logger.error("Error executing task", e);
-                }
+        // Only the poll is synchronized. Holding the queue monitor while tasks run would block every
+        // callFromMainThread() from other threads for the whole drain, and deadlock against a task that waits
+        // for another thread which is itself trying to enqueue.
+        FutureTask<?> task;
+        while (true) {
+            synchronized (futureTaskQueue) {
+                task = futureTaskQueue.poll();
+            }
+            if (task == null) return;
+            try {
+                task.run();
+                task.get(); // result is ignored
+            } catch (ExecutionException | InterruptedException e) {
+                logger.error("Error executing task", e);
             }
         }
     }
@@ -58,7 +65,10 @@ public class ServerThreadUtil {
 
     @ApiStatus.Internal
     public static void clear() {
-        futureTaskQueue.clear();
+        // The queue is only ever touched under its own monitor elsewhere; clearing it bare raced with producers.
+        synchronized (futureTaskQueue) {
+            futureTaskQueue.clear();
+        }
         ServerThreadUtil.server = null;
         ServerThreadUtil.serverThread = null;
     }

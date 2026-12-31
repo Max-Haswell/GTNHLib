@@ -29,7 +29,13 @@ public final class EventBusUtil {
     public static final ObjectList<String> invalidMethods = new ObjectArrayList<>();
 
     static String getParameterClassInternal(String desc) {
-        return desc.substring(desc.indexOf("(") + 2, desc.indexOf(";"));
+        // Only object-typed single parameters (L...;) are event handlers. A primitive or array parameter has no
+        // ';' (or a different first token), and the blind substring below would throw StringIndexOutOfBounds
+        // instead of just failing the event check downstream.
+        if (desc.length() < 3 || desc.charAt(1) != 'L') return "";
+        int end = desc.indexOf(';');
+        if (end <= 2) return "";
+        return desc.substring(2, end);
     }
 
     static String getParameterClassName(String desc) {

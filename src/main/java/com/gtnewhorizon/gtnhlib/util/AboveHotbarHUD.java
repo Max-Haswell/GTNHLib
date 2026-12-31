@@ -25,6 +25,9 @@ public class AboveHotbarHUD {
     private static int ticks;
     private static boolean drawShadow;
     private static boolean shouldFade;
+    // Guard against re-registering on every renderTextAboveHotbar call: Forge's bus happily stacks duplicate
+    // listeners for the same instance, so the handlers would fire once per call instead of once.
+    private static boolean registered;
 
     /**
      * Used to register the values for rending text above the hotbar
@@ -40,8 +43,11 @@ public class AboveHotbarHUD {
         time = duration;
         drawShadow = drawShadowIn;
         shouldFade = shouldFadeIn;
-        MinecraftForge.EVENT_BUS.register(instance);
-        FMLCommonHandler.instance().bus().register(instance);
+        if (!registered) {
+            registered = true;
+            MinecraftForge.EVENT_BUS.register(instance);
+            FMLCommonHandler.instance().bus().register(instance);
+        }
     }
 
     public static String getShownText() {
@@ -52,7 +58,8 @@ public class AboveHotbarHUD {
     @SubscribeEvent
     public void updateTicks(TickEvent.ClientTickEvent event) {
         if (event.phase == TickEvent.Phase.END) {
-            if (ticks < 0) {
+            if (ticks < 0 && registered) {
+                registered = false;
                 MinecraftForge.EVENT_BUS.unregister(instance);
                 FMLCommonHandler.instance().bus().unregister(instance);
             }

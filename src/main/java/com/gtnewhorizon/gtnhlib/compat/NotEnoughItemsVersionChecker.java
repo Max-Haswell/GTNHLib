@@ -27,7 +27,11 @@ public class NotEnoughItemsVersionChecker {
             return;
         }
 
-        ArtifactVersion neiVersion = Loader.instance().getIndexedModList().get("NotEnoughItems").getProcessedVersion();
+        cpw.mods.fml.common.ModContainer nei = Loader.instance().getIndexedModList().get("NotEnoughItems");
+        if (nei == null) {
+            return; // NEI is not installed; nothing to warn about.
+        }
+        ArtifactVersion neiVersion = nei.getProcessedVersion();
         if (neiVersion.compareTo(new DefaultArtifactVersion("2.7.8-GTNH")) >= 0) {
             return; // NEI is at least version 2.7.8-GTNH
         }

@@ -43,7 +43,8 @@ public class TitleParticleSystem {
 
         ItemStack confettiItem = TitleAPI.getConfettiIcon();
         if (confettiItem == null) confettiItem = icon;
-        int countOverride = TitleAPI.getParticleCount();
+        // Clamp whatever the API asks for: an unbounded countOverride spawns that many particles in one call.
+        int countOverride = Math.max(0, Math.min(4096, TitleAPI.getParticleCount()));
 
         switch (effect) {
             case PARTICLE_CONFETTI:
