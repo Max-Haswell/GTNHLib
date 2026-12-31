@@ -430,7 +430,7 @@ public class ConfigurationManager {
                 rawConfig.save();
             } catch (IllegalAccessException | NoSuchMethodException | InvocationTargetException | NoSuchFieldException
                     | ConfigException e) {
-                e.printStackTrace();
+                LOGGER.error("Failed to process config {} after a value change", category, e);
             }
         }, node);
     }

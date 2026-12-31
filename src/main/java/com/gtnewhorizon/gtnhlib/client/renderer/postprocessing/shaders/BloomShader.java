@@ -102,10 +102,10 @@ public class BloomShader extends PostProcessingRenderer {
                 multiplier *= avg;
             }
         } catch (Exception e) {
-            e.printStackTrace();
             final Logger log = LogManager.getLogger("GTNH BloomShader");
             log.warn(
-                    "Failed to setup the multiplier uniform. Don't worry - this won't have much of an impact on the visuals.");
+                    "Failed to setup the multiplier uniform. Don't worry - this won't have much of an impact on the visuals.",
+                    e);
         }
     }
 

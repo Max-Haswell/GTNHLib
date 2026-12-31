@@ -16,6 +16,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 
 import com.google.common.annotations.Beta;
+import com.gtnewhorizon.gtnhlib.GTNHLib;
 import com.gtnewhorizon.gtnhlib.core.GTNHLibCore;
 
 /**
@@ -126,7 +127,9 @@ public class TextureLoader {
             f.setAccessible(true);
             buffer = (IntBuffer) f.get(null);
         } catch (Exception e) {
-            e.printStackTrace();
+            GTNHLib.LOG.warn(
+                    "Failed to access TextureUtil.dataBuffer via reflection, falling back to a freshly allocated buffer",
+                    e);
             buffer = GLAllocation.createDirectIntBuffer(4194304);
         }
         dataBuffer = buffer;

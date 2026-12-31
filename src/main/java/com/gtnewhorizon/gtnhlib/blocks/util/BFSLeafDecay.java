@@ -1,7 +1,5 @@
 package com.gtnewhorizon.gtnhlib.blocks.util;
 
-import java.util.Arrays;
-
 import net.minecraft.block.Block;
 import net.minecraft.world.World;
 
@@ -12,10 +10,6 @@ import net.minecraft.world.World;
 public final class BFSLeafDecay {
 
     private static final int MAX_RANGE = 7;
-    private static final int MAX_SIDE = 2 * MAX_RANGE + 1;
-    private static final int MAX_VOLUME = MAX_SIDE * MAX_SIDE * MAX_SIDE;
-    private static final boolean[] visited = new boolean[MAX_VOLUME];
-    private static final int[] queue = new int[MAX_VOLUME];
     private static final int[] DX = { -1, 1, 0, 0, 0, 0 };
     private static final int[] DY = { 0, 0, -1, 1, 0, 0 };
     private static final int[] DZ = { 0, 0, 0, 0, -1, 1 };
@@ -24,8 +18,8 @@ public final class BFSLeafDecay {
      * BFS decay check, called after isRemote and meta-bit checks have already passed.
      */
     public static void handleDecayChecked(Block block, World world, int x, int y, int z, int meta, int range) {
-        if (range > 7) {
-            throw new IllegalArgumentException();
+        if (range < 0 || range > MAX_RANGE) {
+            throw new IllegalArgumentException("Leaf decay range must be between 0 and " + MAX_RANGE + ": " + range);
         }
         final int r = range + 1;
         if (world.checkChunksExist(x - r, y - r, z - r, x + r, y + r, z + r)) {
@@ -49,7 +43,10 @@ public final class BFSLeafDecay {
         final int volume = sideSquared * side;
         final int maxDepth = range - 1;
 
-        Arrays.fill(visited, 0, volume, false);
+        // Per-call scratch buffers: decay checks may run concurrently (or re-enter via block
+        // callbacks), so shared static buffers would corrupt each other's traversal.
+        final boolean[] visited = new boolean[volume];
+        final int[] queue = new int[volume];
 
         int head = 0;
         int tail = 0;

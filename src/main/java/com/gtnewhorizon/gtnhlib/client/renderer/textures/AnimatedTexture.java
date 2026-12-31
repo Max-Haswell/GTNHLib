@@ -29,8 +29,7 @@ public class AnimatedTexture {
             heightUnit = 1f / (image.getHeight() / image.getWidth());
 
         } catch (IOException e) {
-            e.printStackTrace();
-            throw new RuntimeException(e);
+            throw new RuntimeException("Failed to load animated texture " + resourceLocation, e);
         }
     }
 

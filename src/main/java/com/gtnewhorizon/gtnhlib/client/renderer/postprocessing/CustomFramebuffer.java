@@ -17,6 +17,7 @@ import net.minecraft.client.shader.Framebuffer;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.*;
 
+import com.gtnewhorizon.gtnhlib.GTNHLib;
 import com.gtnewhorizon.gtnhlib.client.renderer.postprocessing.shaders.BloomTonemapShader;
 
 /**
@@ -622,7 +623,7 @@ public class CustomFramebuffer {
         try {
             ImageIO.write(image, "png", file);
         } catch (Exception e) {
-            e.printStackTrace();
+            GTNHLib.LOG.error("Failed to save screenshot to {}", file, e);
         }
     }
 

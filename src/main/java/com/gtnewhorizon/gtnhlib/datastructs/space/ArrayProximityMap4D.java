@@ -331,9 +331,9 @@ public class ArrayProximityMap4D<T> {
             final int[] a = data;
             final double rSq = radius * radius;
             for (int i = 0; i < maxIndex; i += 4) {
-                final double dx = x + 0.5D - a[i];
-                final double dy = y + 0.5D - a[i + 1];
-                final double dz = z + 0.5D - a[i + 2];
+                final double dx = x - a[i] - 0.5D;
+                final double dy = y - a[i + 1] - 0.5D;
+                final double dz = z - a[i + 2] - 0.5D;
                 final double distSq = dx * dx + dy * dy + dz * dz;
                 if (distSq < rSq) {
                     action.accept((T) objects[i / 4]);
@@ -364,15 +364,15 @@ public class ArrayProximityMap4D<T> {
         public void forEachInCube(double x, double y, double z, double radius, Consumer<T> action) {
             final int maxIndex = size * 4;
             final int[] a = data;
-            final double centerX = x + 0.5D;
-            final double centerY = y + 0.5D;
-            final double centerZ = z + 0.5D;
             for (int i = 0; i < maxIndex; i += 4) {
-                if (centerX - radius < a[i] && a[i] < centerX + radius
-                        && centerY - radius < a[i + 1]
-                        && a[i + 1] < centerY + radius
-                        && centerZ - radius < a[i + 2]
-                        && a[i + 2] < centerZ + radius) {
+                final double centerX = a[i] + 0.5D;
+                final double centerY = a[i + 1] + 0.5D;
+                final double centerZ = a[i + 2] + 0.5D;
+                if (x - radius < centerX && centerX < x + radius
+                        && y - radius < centerY
+                        && centerY < y + radius
+                        && z - radius < centerZ
+                        && centerZ < z + radius) {
                     action.accept((T) objects[i / 4]);
                 }
             }

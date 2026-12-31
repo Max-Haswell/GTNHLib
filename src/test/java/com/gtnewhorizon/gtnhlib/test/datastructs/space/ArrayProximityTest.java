@@ -3,6 +3,8 @@ package com.gtnewhorizon.gtnhlib.test.datastructs.space;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import org.junit.jupiter.api.Assertions;
@@ -212,6 +214,30 @@ class ArrayProximityTest {
         assertEquals("C", mapSphere.getClosest(0, 11, -10, 10));
 
         mapSphere.forEachInRange(0, 0, 0, 0, Assertions::assertNotNull);
+    }
+
+    @Test
+    void testForEachInRangeWithRadiusUsesRawQueryPoint() {
+        // Stored positions are block coordinates; their volume centers are at position + 0.5,
+        // and the range overload must treat the query like every other method: as a raw point.
+        mapSphere.put("A", 0, 10, 10, 10, 1);
+        List<String> found = new ArrayList<>();
+        // Exactly 5.0 away from the center (10.5, 10.5, 10.5) along x: out of range (strict <).
+        mapSphere.forEachInRange(0, 5.5, 10.5, 10.5, 5.0, found::add);
+        assertTrue(found.isEmpty());
+        // 4.0 away from the center: in range.
+        mapSphere.forEachInRange(0, 6.5, 10.5, 10.5, 5.0, found::add);
+        assertEquals(Arrays.asList("A"), found);
+
+        mapCube.put("B", 0, 10, 10, 10, 1);
+        List<String> foundCube = new ArrayList<>();
+        // Center (10.5, 10.5, 10.5) is strictly inside (11.5 ± 2, ...) on every axis.
+        mapCube.forEachInRange(0, 11.5, 10.5, 10.5, 2.0, foundCube::add);
+        assertEquals(Arrays.asList("B"), foundCube);
+        foundCube.clear();
+        // Center is exactly on the boundary at 12.5 - 2 = 10.5: out of range (strict <).
+        mapCube.forEachInRange(0, 12.5, 10.5, 10.5, 2.0, foundCube::add);
+        assertTrue(foundCube.isEmpty());
     }
 
     @Test

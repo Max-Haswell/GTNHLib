@@ -13,6 +13,8 @@ import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.ResourceLocation;
 
+import com.gtnewhorizon.gtnhlib.GTNHLib;
+
 /**
  * Automatically detects for updates in the specified shader files to instantly update the shader. <strong>Make sure to
  * remove this when you're done testing. THIS WILL CRASH OUTSIDE OF DEV ENV.</strong> <br>
@@ -98,7 +100,11 @@ public class AutoShaderUpdater {
                             runnable));
 
         } catch (Exception e) {
-            e.printStackTrace();
+            GTNHLib.LOG.error(
+                    "Failed to register shader {} / {} for hot-reload",
+                    vertShaderFilename,
+                    fragShaderFilename,
+                    e);
         }
     }
 
@@ -116,14 +122,17 @@ public class AutoShaderUpdater {
                         for (ListeningShader shader : listeningShaders) {
                             if (shader.fragmentPath.getFileName().toString().equals(file)
                                     || shader.vertexPath.getFileName().toString().equals(file)) {
-                                System.out.println("Shader " + file + " changed, recompiling...");
+                                GTNHLib.LOG.info("Shader {} changed, recompiling...", file);
                                 Minecraft.getMinecraft().func_152344_a(shader);
                             }
                         }
                     }
                     key.reset();
                 } catch (Exception e) {
-                    e.printStackTrace();
+                    // take() only throws when the watch service is closed or the thread is interrupted;
+                    // looping here would busy-spin printing the same stack trace forever.
+                    GTNHLib.LOG.error("Shader watch service failed, stopping hot-reload watching", e);
+                    break;
                 }
             }
         }, "ShaderUpdateWatcher");
@@ -165,7 +174,11 @@ public class AutoShaderUpdater {
                             new ChatComponentText("Updated Shaders " + rawVertexPath + " and " + rawFragmentPath));
                 }
             } catch (Exception e) {
-                e.printStackTrace();
+                GTNHLib.LOG.error(
+                        "Failed to hot-reload shader {} / {}",
+                        rawVertexPath,
+                        rawFragmentPath,
+                        e);
                 if (Minecraft.getMinecraft().thePlayer != null) {
                     Minecraft.getMinecraft().thePlayer.addChatMessage(
                             new ChatComponentText(

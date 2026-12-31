@@ -56,7 +56,8 @@ public final class TextureAtlas {
                     maxHeight = image.getHeight();
                 }
             } catch (IOException e) {
-                e.printStackTrace();
+                // Fail fast: continuing would leave a null slot that NPEs much later in UV setup.
+                throw new RuntimeException("Failed to load texture " + resourceLocation, e);
             }
         }
         final int width = images[0].getWidth();

@@ -287,7 +287,9 @@ public final class ItemStackMap<T> extends AbstractMap<ItemStack, T> {
 
                 @Override
                 <T> void remove(DetailIter<T> iter) {
-                    assert iter.backing.hasWildcard;
+                    if (!iter.backing.hasWildcard) {
+                        throw new IllegalStateException("Wildcard entry already removed");
+                    }
                     iter.backing.wildcard = null;
                     iter.backing.hasWildcard = false;
                 }
@@ -296,7 +298,9 @@ public final class ItemStackMap<T> extends AbstractMap<ItemStack, T> {
 
                 @Override
                 <T> Map.Entry<ItemStack, T> get(DetailIter<T> iter) {
-                    assert iter.damageIter != null;
+                    if (iter.damageIter == null) {
+                        throw new IllegalStateException("Damage detail map is absent");
+                    }
                     Map.Entry<Integer, T> entry = iter.damageIter.next();
                     return new ItemStackEntry<>(
                             newItemStack(
@@ -309,7 +313,9 @@ public final class ItemStackMap<T> extends AbstractMap<ItemStack, T> {
 
                 @Override
                 <T> void remove(DetailIter<T> iter) {
-                    assert iter.damageIter != null;
+                    if (iter.damageIter == null) {
+                        throw new IllegalStateException("Damage detail map is absent");
+                    }
                     iter.damageIter.remove();
                 }
             },
@@ -317,14 +323,18 @@ public final class ItemStackMap<T> extends AbstractMap<ItemStack, T> {
 
                 @Override
                 <T> Map.Entry<ItemStack, T> get(DetailIter<T> iter) {
-                    assert iter.tagIter != null;
+                    if (iter.tagIter == null) {
+                        throw new IllegalStateException("Tag detail map is absent");
+                    }
                     Map.Entry<NBTTagCompound, T> entry = iter.tagIter.next();
                     return new ItemStackEntry<>(newItemStack(iter.owner, 1, WILDCARD_VALUE, entry.getKey()), entry);
                 }
 
                 @Override
                 <T> void remove(DetailIter<T> iter) {
-                    assert iter.tagIter != null;
+                    if (iter.tagIter == null) {
+                        throw new IllegalStateException("Tag detail map is absent");
+                    }
                     iter.tagIter.remove();
                 }
             },
@@ -332,7 +342,9 @@ public final class ItemStackMap<T> extends AbstractMap<ItemStack, T> {
 
                 @Override
                 <T> Map.Entry<ItemStack, T> get(DetailIter<T> iter) {
-                    assert iter.metaIter != null;
+                    if (iter.metaIter == null) {
+                        throw new IllegalStateException("Meta detail map is absent");
+                    }
                     Map.Entry<StackMetaKey, T> entry = iter.metaIter.next();
                     return new ItemStackEntry<>(
                             newItemStack(iter.owner, 1, entry.getKey().damage, entry.getKey().tag),
@@ -341,7 +353,9 @@ public final class ItemStackMap<T> extends AbstractMap<ItemStack, T> {
 
                 @Override
                 <T> void remove(DetailIter<T> iter) {
-                    assert iter.metaIter != null;
+                    if (iter.metaIter == null) {
+                        throw new IllegalStateException("Meta detail map is absent");
+                    }
                     iter.metaIter.remove();
                 }
             },
