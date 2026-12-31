@@ -39,7 +39,11 @@ public interface ResourceLoc<T> {
 
         try (InputStream is = Minecraft.getMinecraft().getResourceManager().getResource(jsonPath).getInputStream();
                 Reader reader = new InputStreamReader(is, StandardCharsets.UTF_8)) {
-            return gson.fromJson(reader, clazz());
+            T parsed = gson.fromJson(reader, clazz());
+            // An empty (or literal-null) JSON file parses to null; callers dereference the result, so fall through
+            // to the default source instead of handing them null.
+            if (parsed != null) return parsed;
+            MODEL_LOGGER.warn("Empty JSON at {}:{}, using default", owner(), jsonPath.getResourcePath());
         } catch (JsonException | JsonParseException e) {
             MODEL_LOGGER.error("Failed to parse {}:{}", owner(), jsonPath.getResourcePath(), e);
         } catch (IOException e) {

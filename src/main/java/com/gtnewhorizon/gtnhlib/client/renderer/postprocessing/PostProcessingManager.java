@@ -40,10 +40,13 @@ public class PostProcessingManager {
                 final GeometryRenderer renderer = delayedRenderers.get(i);
 
                 GL11.glTranslated(renderer.viewX, renderer.viewY, renderer.viewZ);
-                renderer.renderer.render(renderer.data);
-                GL11.glTranslated(-renderer.viewX, -renderer.viewY, -renderer.viewZ);
-
-                renderer.data = null; // Prevent potential memory leaks
+                try {
+                    renderer.renderer.render(renderer.data);
+                } finally {
+                    // Undo the translate even if the renderer throws, or every following render is offset.
+                    GL11.glTranslated(-renderer.viewX, -renderer.viewY, -renderer.viewZ);
+                    renderer.data = null; // Prevent potential memory leaks
+                }
             }
             renderersIndex = 0;
         }

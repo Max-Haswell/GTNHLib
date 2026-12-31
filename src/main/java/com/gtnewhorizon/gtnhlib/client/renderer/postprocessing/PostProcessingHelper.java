@@ -39,7 +39,10 @@ public class PostProcessingHelper {
     }
 
     public static void unbindVAO() {
-        fullscreenQuadVAO.unbind();
+        // clearPostProcessingGL() calls this unconditionally; without a prior bindFullscreenVAO() the VAO is null.
+        if (fullscreenQuadVAO != null) {
+            fullscreenQuadVAO.unbind();
+        }
     }
 
     public static void setupPostProcessingGL() {

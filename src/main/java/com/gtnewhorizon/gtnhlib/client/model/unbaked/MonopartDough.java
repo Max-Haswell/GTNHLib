@@ -28,6 +28,13 @@ public final class MonopartDough implements UnbakedModel {
             models.add(new Weighted<>(bread, v.weight()));
         }
 
+        // Empty variant list (e.g. a multipart case with "apply": [] in a malformed blockstate JSON) used to bake
+        // an empty MonopartModel whose every render threw from Weighted.selectOne; fall back to the missing model.
+        if (models.isEmpty()) {
+            com.gtnewhorizon.gtnhlib.core.GTNHLibCore.MODEL_LOGGER
+                    .warn("Baking model with no variants, returning missing model");
+            return MissingModel.MISSING_MODEL.bake(data);
+        }
         if (models.size() == 1) return models.get(0).thing();
         return new MonopartModel(models);
     }

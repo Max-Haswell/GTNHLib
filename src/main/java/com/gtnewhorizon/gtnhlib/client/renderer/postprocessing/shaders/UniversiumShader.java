@@ -130,10 +130,11 @@ public final class UniversiumShader extends ShaderProgram {
                 lastInventoryRender = false;
             }
             Minecraft mc = Minecraft.getMinecraft();
-            float yaw = (float) ((mc.thePlayer.rotationYaw * 2 * Math.PI) / 360.0);
+            // thePlayer is null outside a world (main menu item previews); the old code NPE'd there.
+            float yaw = mc.thePlayer == null ? 0 : (float) ((mc.thePlayer.rotationYaw * 2 * Math.PI) / 360.0);
             GL20.glUniform1f(location_yaw, yaw);
 
-            float pitch = -(float) ((mc.thePlayer.rotationPitch * 2 * Math.PI) / 360.0);
+            float pitch = mc.thePlayer == null ? 0 : -(float) ((mc.thePlayer.rotationPitch * 2 * Math.PI) / 360.0);
             GL20.glUniform1f(location_pitch, pitch);
         }
 
