@@ -1,6 +1,7 @@
 package com.gtnewhorizon.gtnhlib.integration.mui2.sync;
 
 import java.io.IOException;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -38,7 +39,9 @@ public class TwoUuidActionSyncValue extends AbstractGenericSyncValue<Pair<UUID, 
         if (a == null || b == null) {
             return a == b;
         }
-        return a.getLeft().equals(b.getLeft()) && a.getRight().equals(b.getRight());
+        // Components can be null (deserialize produces nulls for missing parts, e.g. from a crafted C2S packet);
+        // Objects.equals keeps the comparison from NPE-ing on them.
+        return Objects.equals(a.getLeft(), b.getLeft()) && Objects.equals(a.getRight(), b.getRight());
     }
 
     @Override

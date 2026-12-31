@@ -41,7 +41,11 @@ public class TeamManagerClient {
         if (TEAM != null) {
             for (Pair<String, NBTTagCompound> pair : packet.data) {
                 ITeamData data = TEAM.getData(pair.getLeft());
-                if (data instanceof INetworkTeamData networkTeamData) {
+                // An empty NBT slot decodes to null; hand it to mod implementations and they NPE inside the packet
+                // handler. Skip the entry instead.
+                if (pair.getRight() == null) {
+                    GTNHLib.LOG.error("Team data with null NBT on client: {}", pair.getLeft());
+                } else if (data instanceof INetworkTeamData networkTeamData) {
                     networkTeamData.fromPacketTag(pair.getRight(), packet.complete);
                 } else {
                     GTNHLib.LOG.error("Invalid team data on client: {}", pair.getLeft());

@@ -139,8 +139,14 @@ public final class UniversalVAO {
         FUNCTIONS.get().glBindVertexArray(id);
     }
 
-    private static final ThreadLocal<VaoFunctions> FUNCTIONS = ThreadLocal
-            .withInitial(() -> getImplementation(GLContext.getCapabilities()));
+    private static final ThreadLocal<VaoFunctions> FUNCTIONS = ThreadLocal.withInitial(() -> {
+        VaoFunctions impl = getImplementation(GLContext.getCapabilities());
+        // A null here used to be cached by the ThreadLocal and surface later as a context-free NPE on every VAO call.
+        if (impl == null) {
+            throw new IllegalStateException("No VAO implementation available for this GL context");
+        }
+        return impl;
+    });
 
     private static final class VaoGL3 implements VaoFunctions {
 

@@ -33,7 +33,12 @@ public class VBOManager {
         if (displayList > 0) throw new IllegalArgumentException("Display list must be negative!");
         displayList -= Integer.MIN_VALUE;
 
-        vertexBuffers.put(displayList, vertexBuffer);
+        // Re-registering an id replaces the old buffer; delete it first or its GPU buffer leaks forever (the map
+        // was the only reference).
+        VertexBuffer previous = vertexBuffers.put(displayList, vertexBuffer);
+        if (previous != null && previous != vertexBuffer) {
+            previous.delete();
+        }
         return vertexBuffer;
     }
 

@@ -19,7 +19,9 @@ public class BlockMeta implements ImmutableBlockMeta {
     private int meta;
 
     public BlockMeta(@Nonnull Block block, int meta) {
-        this.block = block;
+        // setBlock already requireNonNulls; the constructor accepting a null block broke that contract and moved
+        // the failure into hashCode()/equals() far from the actual mistake.
+        this.block = Objects.requireNonNull(block);
         this.meta = meta;
     }
 

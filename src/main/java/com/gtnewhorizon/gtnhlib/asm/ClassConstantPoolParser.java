@@ -109,7 +109,8 @@ public final class ClassConstantPoolParser {
      *                 as a match - otherwise, the entire String has to match.
      */
     public boolean find(byte[] basicClass, boolean prefixes) {
-        if (basicClass == null || basicClass.length == 0) {
+        // The header reads below touch offsets 4..9; anything shorter is not a class file.
+        if (basicClass == null || basicClass.length < 10) {
             return false;
         }
 
@@ -122,6 +123,16 @@ public final class ClassConstantPoolParser {
 
         // Loop through each entry in the constant pool, getting the size and content before jumping to the next.
         // Strings get scanned for the searched constants, and if found result in an early exit.
+        // Malformed/truncated bytes (bad constant tag, entry sizes running past the array) must read as "not found",
+        // not crash the transformer chain during launch with ArrayIndexOutOfBounds.
+        try {
+            return findInPool(basicClass, prefixes);
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    private boolean findInPool(byte[] basicClass, boolean prefixes) {
         final int numConstants = readUnsignedShort(8, basicClass);
         int index = 10;
         for (int i = 1; i < numConstants; ++i) {

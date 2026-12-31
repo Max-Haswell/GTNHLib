@@ -184,7 +184,7 @@ public class EventBusSubTransformer implements IClassTransformer {
             if (!(key instanceof String)) continue;
             if (key.equals("receiveCanceled")) {
                 info[0] = value;
-            } else if (key.equals("priority") && value instanceof String[]array) {
+            } else if (key.equals("priority") && value instanceof String[]array && array.length >= 2) {
                 info[1] = EventPriority.valueOf(array[1]);
             }
         }

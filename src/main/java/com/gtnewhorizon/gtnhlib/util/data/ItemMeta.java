@@ -20,7 +20,9 @@ public class ItemMeta implements ImmutableItemMeta {
     private int meta;
 
     public ItemMeta(@Nonnull Item item, int meta) {
-        this.item = item;
+        // setItem already requireNonNulls; the constructor accepting a null item broke that contract and moved
+        // the failure into hashCode()/equals() far from the actual mistake.
+        this.item = Objects.requireNonNull(item);
         this.meta = meta;
     }
 
