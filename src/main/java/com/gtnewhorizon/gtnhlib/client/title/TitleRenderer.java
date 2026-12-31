@@ -248,8 +248,9 @@ public class TitleRenderer {
             FontRenderer font = icon.getItem().getFontRenderer(icon);
             if (font == null) font = mc.fontRenderer;
             itemRender.renderItemAndEffectIntoGUI(font, mc.getTextureManager(), icon, 0, 0);
-        } catch (Exception e) {
-            GTNHLib.LOG.debug("Failed to render title icon", e);
+        } catch (Exception ex) {
+            // (catch param is named ex, not e: renderIcon already has a local float e for the easing curve)
+            GTNHLib.LOG.debug("Failed to render title icon", ex);
         } finally {
             itemRender.zLevel = preZ;
             itemRender.renderWithColor = prevRenderWithColor;
