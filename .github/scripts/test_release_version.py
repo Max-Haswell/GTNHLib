@@ -67,6 +67,27 @@ class ReleaseVersionTest(unittest.TestCase):
         self.git("tag", "v7")
         self.assertEqual(release_version.select_tag("tag", "v7", commit), "v7")
 
+    def test_internal_version_is_the_release_number(self):
+        self.assertEqual(release_version.internal_version_for_tag("v1"), "1.0.0")
+        self.assertEqual(release_version.internal_version_for_tag("v18"), "18.0.0")
+        with self.assertRaises(ValueError):
+            release_version.internal_version_for_tag("0.12.31")
+
+    def test_sync_mod_version_rewrites_only_the_mod_version_line(self):
+        properties = self.root / "gradle.properties"
+        properties.write_text("other = keep\nmodVersion = 0.12.31\nversionPattern = v?[0-9]+\n", encoding="utf-8")
+        release_version.sync_mod_version(properties, "v18")
+        self.assertEqual(
+            properties.read_text(encoding="utf-8"),
+            "other = keep\nmodVersion = 18.0.0\nversionPattern = v?[0-9]+\n",
+        )
+
+    def test_sync_mod_version_requires_a_mod_version_line(self):
+        properties = self.root / "gradle.properties"
+        properties.write_text("other = keep\n", encoding="utf-8")
+        with self.assertRaises(ValueError):
+            release_version.sync_mod_version(properties, "v18")
+
     def test_non_fork_tag_events_are_ignored(self):
         commit = self.commit("Initial")
         for tag in ("v0", "v1.0.0", "v2-rc", "release-2"):

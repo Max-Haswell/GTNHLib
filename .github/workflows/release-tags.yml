@@ -36,7 +36,7 @@ jobs:
           REF_NAME: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          tag=$(python3 .github/scripts/release_version.py --ref-type "$REF_TYPE" --ref-name "$REF_NAME" --commit "$GITHUB_SHA")
+          tag=$(python3 .github/scripts/release_version.py --ref-type "$REF_TYPE" --ref-name "$REF_NAME" --commit "$GITHUB_SHA" --mod-version-file gradle.properties)
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       - name: Determine Gradle daemon JDK
@@ -144,6 +144,10 @@ jobs:
               print('::error::gradle.properties must define a semantic modVersion')
               raise SystemExit(1)
           mod_version = match.group(1)
+          expected_version = f"{tag[1:]}.0.0"
+          if mod_version != expected_version:
+              print(f'::error::Internal mod version must be {expected_version} for release {tag}')
+              raise SystemExit(1)
           jar = pathlib.Path('build/libs') / f'GTNHLib-{tag}.jar'
           if not jar.is_file():
               available = ', '.join(sorted(path.name for path in pathlib.Path('build/libs').glob('*.jar')))
