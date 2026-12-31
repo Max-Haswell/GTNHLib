@@ -232,12 +232,25 @@ public class WavefrontVBOBuilderTest {
     }
 
     @Test
-    void testMalformedFaceStillPropagates() {
+    void testMalformedFaceReportsModelFormatError() {
         final String badIndex = "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 99\n";
 
-        assertThrows(
-                IndexOutOfBoundsException.class,
-                () -> build(badIndex, DefaultVertexFormat.POSITION, DefaultVertexFormat.POSITION));
+        final ModelFormatException e = assertThrows(
+                ModelFormatException.class,
+                () -> build(badIndex, DefaultVertexFormat.POSITION, DefaultVertexFormat.POSITION),
+                "An out-of-range face index must be reported as a model format error naming the line, "
+                        + "not as a raw IndexOutOfBoundsException");
+        assertTrue(e.getMessage().contains("line 4"), e.getMessage());
+    }
+
+    @Test
+    void testRelativeNegativeIndices() {
+        // OBJ relative indices: -1 is the most recently defined vertex, -3 the first of three.
+        final String relative = "v 0 0 0\nv 1 0 0\nv 0 1 0\nf -3 -2 -1\n";
+
+        final DirectTessellator tess = build(relative, DefaultVertexFormat.POSITION, DefaultVertexFormat.POSITION);
+
+        assertEquals(3, tess.getVertexCount());
     }
 
     @Test
