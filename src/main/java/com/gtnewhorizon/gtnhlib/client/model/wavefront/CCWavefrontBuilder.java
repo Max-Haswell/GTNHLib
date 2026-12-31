@@ -90,7 +90,9 @@ public final class CCWavefrontBuilder {
                 final char first = currentLine.charAt(0);
 
                 if (first == 'v') {
-                    final char second = currentLine.charAt(1);
+                    // A lone "v" line has no second char; treat it as an unknown line instead of throwing
+                    // StringIndexOutOfBoundsException.
+                    final char second = currentLine.length() > 1 ? currentLine.charAt(1) : '\0';
                     if (second == ' ') {
                         vertices.add(transformVertex(parseVertex(currentLine, lineCount, tokenBuffer)));
                     } else if (second == 't') {
@@ -147,8 +149,10 @@ public final class CCWavefrontBuilder {
             }
         }
 
-        if (length < 3) throw new IllegalStateException(
+        if (length < 3) throw new ModelFormatException(
                 "Expected face with at least 3 sides; found " + length + " at line " + lineCount);
+        if (length > 4) throw new ModelFormatException(
+                "Unsupported face with " + length + " sides at line " + lineCount + " (only triangles and quads are supported)");
 
         if (isQuads) {
             if (length == 4) {

@@ -131,7 +131,9 @@ public final class WavefrontVBOBuilder {
                 final char first = currentLine.charAt(0);
 
                 if (first == 'v') {
-                    final char second = currentLine.charAt(1);
+                    // A lone "v" line has no second char; treat it as an unknown line instead of throwing
+                    // StringIndexOutOfBoundsException.
+                    final char second = currentLine.length() > 1 ? currentLine.charAt(1) : '\0';
                     if (second == ' ') {
                         vertices.add(parseVertex(currentLine, lineCount, tokenBuffer));
                     } else if (second == 't') {
@@ -175,7 +177,9 @@ public final class WavefrontVBOBuilder {
         }
 
         try {
-            if (length == 3) {
+            // >= 3, not == 3: vertices with a 4th component (homogeneous w, or vertex colors) keep their z
+            // coordinate instead of silently collapsing to the 2D fallback below.
+            if (length >= 3) {
                 return new Vector3f(
                         Float.parseFloat(tokens[0]),
                         Float.parseFloat(tokens[1]),
@@ -387,11 +391,19 @@ public final class WavefrontVBOBuilder {
         int start = first;
         for (; first < s.length(); first++) {
             if (s.charAt(first) == sep) {
-                out[count++] = s.substring(start, first);
+                // Count every token but only store the first out.length: callers reuse fixed-size buffers, and
+                // lines with extra tokens (5+ vertex faces, vertex colors) used to overflow them with an
+                // ArrayIndexOutOfBoundsException instead of reaching the callers' own length checks.
+                if (count < out.length) {
+                    out[count] = s.substring(start, first);
+                }
+                count++;
                 start = first + 1;
             }
         }
-        out[count] = s.substring(start);
+        if (count < out.length) {
+            out[count] = s.substring(start);
+        }
         return count + 1;
     }
 

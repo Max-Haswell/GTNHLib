@@ -2,7 +2,6 @@ package com.gtnewhorizon.gtnhlib.client.renderer.shader;
 
 import java.io.BufferedReader;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -42,7 +41,14 @@ public class ShaderProgram implements AutoCloseable {
             GTNHLib.LOG.error("Could not initialize shader program!", e);
             program = 0;
         }
+        // Delete the previous program so reload() is safe to call on its own (the only current caller,
+        // AutoShaderUpdater, already calls close() first, which now zeroes the id — the old != 0 guard keeps
+        // that sequence from double-deleting).
+        final int oldProgram = this.program;
         this.program = program;
+        if (oldProgram != 0 && oldProgram != program) {
+            GL20.glDeleteProgram(oldProgram);
+        }
     }
 
     private static String getProgramLogInfo(int obj) {
@@ -156,18 +162,18 @@ public class ShaderProgram implements AutoCloseable {
     }
 
     private static String loadFile(ResourceLocation resourceLocation) {
-        try {
+        // try-with-resources: the old code closed the reader only on the success path, leaking the stream (and
+        // its file descriptor) whenever reading failed partway.
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(
+                        Minecraft.getMinecraft().getResourceManager().getResource(resourceLocation).getInputStream()))) {
             final StringBuilder code = new StringBuilder();
-            final InputStream inputStream = Minecraft.getMinecraft().getResourceManager().getResource(resourceLocation)
-                    .getInputStream();
-            final BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream));
 
             String line;
             while ((line = reader.readLine()) != null) {
                 code.append(line);
                 code.append('\n');
             }
-            reader.close();
 
             return code.toString();
         } catch (Exception e) {
@@ -232,7 +238,10 @@ public class ShaderProgram implements AutoCloseable {
     }
 
     public void close() {
+        // Zero the id after deleting: a second close() must not glDeleteProgram the same name again, which
+        // could delete an unrelated new program if GL has since recycled the id.
         GL20.glDeleteProgram(program);
+        program = 0;
     }
 
     public final void glUniform2f(int location, Vector2f vec2) {
