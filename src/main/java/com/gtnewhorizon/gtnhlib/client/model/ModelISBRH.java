@@ -177,14 +177,22 @@ public class ModelISBRH implements ISimpleBlockRenderingHandler, IItemRenderer {
         renderer.renderAllFaces = true;
 
         tesselator.startDrawingQuads();
-        tesselator.setTranslation(-x - 0.5, -y - 0.5, -z - 0.5);
-        final int light = block.getMixedBrightnessForBlock(world, x, y, z);
-        final var access = new WorldWrapper(world, block, meta, light, x, y, z);
-        renderWorldBlock(access, x, y, z, block, JSON_ISBRH_ID, renderer);
-        tesselator.setTranslation(0, 0, 0);
-        tesselator.draw();
-
-        renderer.renderAllFaces = renderAllFaces;
+        try {
+            tesselator.setTranslation(-x - 0.5, -y - 0.5, -z - 0.5);
+            final int light = block.getMixedBrightnessForBlock(world, x, y, z);
+            final var access = new WorldWrapper(world, block, meta, light, x, y, z);
+            renderWorldBlock(access, x, y, z, block, JSON_ISBRH_ID, renderer);
+            tesselator.setTranslation(0, 0, 0);
+            tesselator.draw();
+        } finally {
+            // On failure this used to leave renderAllFaces=true on the caller's renderer, the tessellator
+            // mid-draw in the pool, and its translation offset set — corrupting later block rendering.
+            if (tesselator.isDrawing) {
+                TessellatorManager.discardTessellator(tesselator);
+            }
+            tesselator.setTranslation(0, 0, 0);
+            renderer.renderAllFaces = renderAllFaces;
+        }
     }
 
     public void renderQuad(ModelQuadView quad, float x, float y, float z, Tessellator tessellator,
@@ -378,48 +386,57 @@ public class ModelISBRH implements ISimpleBlockRenderingHandler, IItemRenderer {
         Minecraft.getMinecraft().getTextureManager().bindTexture(TextureMap.locationBlocksTexture);
 
         GL11.glPushMatrix();
-        GL11.glEnable(GL11.GL_BLEND);
-        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-        GL11.glDisable(GL11.GL_LIGHTING);
-        tesselator.startDrawingQuads();
+        try {
+            GL11.glEnable(GL11.GL_BLEND);
+            GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            GL11.glDisable(GL11.GL_LIGHTING);
+            tesselator.startDrawingQuads();
 
-        int color = model.getColor(null, 0, 0, 0, block, meta, RAND);
+            int color = model.getColor(null, 0, 0, 0, block, meta, RAND);
 
-        for (ModelQuadFacing dir : VALUES) {
-            // I don't *like* reseeding the RNG before each quad get, but it seems like the only way to ensure a
-            // consistent RNG state for each side.
-            itemContext.random.setSeed(0);
-            itemContext.quadFacing = dir;
+            for (ModelQuadFacing dir : VALUES) {
+                // I don't *like* reseeding the RNG before each quad get, but it seems like the only way to ensure a
+                // consistent RNG state for each side.
+                itemContext.random.setSeed(0);
+                itemContext.quadFacing = dir;
 
-            final var quads = model.getQuads(itemContext);
-            if (quads.isEmpty()) continue;
+                final var quads = model.getQuads(itemContext);
+                if (quads.isEmpty()) continue;
 
-            for (ModelQuadView quad : quads) {
-                int quadColor = color;
+                for (ModelQuadView quad : quads) {
+                    int quadColor = color;
 
-                // If true use tintIndex color
-                if (quad.getColorIndex() != -1) {
-                    quadColor = BlockColor.getColor(block, stack, quad.getColorIndex());
+                    // If true use tintIndex color
+                    if (quad.getColorIndex() != -1) {
+                        quadColor = BlockColor.getColor(block, stack, quad.getColorIndex());
+                    }
+
+                    final float r = (quadColor >> 16 & 255) / 255f;
+                    final float g = (quadColor >> 8 & 255) / 255f;
+                    final float b = (quadColor & 255) / 255f;
+
+                    final float shade = diffuseLight(quad.getComputedFaceNormal());
+                    tesselator.setColorOpaque_F(r * shade, g * shade, b * shade);
+                    renderQuad(quad, 0f, 0f, 0f, tesselator, null);
                 }
-
-                final float r = (quadColor >> 16 & 255) / 255f;
-                final float g = (quadColor >> 8 & 255) / 255f;
-                final float b = (quadColor & 255) / 255f;
-
-                final float shade = diffuseLight(quad.getComputedFaceNormal());
-                tesselator.setColorOpaque_F(r * shade, g * shade, b * shade);
-                renderQuad(quad, 0f, 0f, 0f, tesselator, null);
             }
+
+            // Apply ItemBlock BlockBench Display
+            applyItemDisplay(model, type);
+
+            tesselator.draw();
+        } finally {
+            // Every throwing call above (getQuads, getColor, renderQuad, draw...) used to skip this cleanup on
+            // failure: the matrix stack leaked a level, LIGHTING stayed off, BLEND stayed on, the tessellator
+            // was left mid-draw in the pool, and itemContext stayed dirty — corrupting all later rendering.
+            if (tesselator.isDrawing) {
+                TessellatorManager.discardTessellator(tesselator);
+            }
+            GL11.glEnable(GL11.GL_LIGHTING);
+            GL11.glDisable(GL11.GL_BLEND);
+            GL11.glPopMatrix();
+            itemContext.reset();
         }
-
-        // Apply ItemBlock BlockBench Display
-        applyItemDisplay(model, type);
-
-        tesselator.draw();
-        GL11.glEnable(GL11.GL_LIGHTING);
-        GL11.glDisable(GL11.GL_BLEND);
-        GL11.glPopMatrix();
-        itemContext.reset();
     }
 
     /// TODO: We need to find a good way to make it so the bound fields are not accounted for but I still want to use
