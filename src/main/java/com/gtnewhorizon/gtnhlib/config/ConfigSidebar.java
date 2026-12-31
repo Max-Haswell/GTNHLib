@@ -291,6 +291,9 @@ public final class ConfigSidebar {
     }
 
     private static boolean matches(String text, String search) {
+        // Entry names/language keys can be null for hand-built config elements; a null name shows only with no
+        // active search, matching the "empty search shows everything" rule instead of NPE-ing on it.
+        if (text == null) return search.isEmpty();
         return text.toLowerCase().contains(search);
     }
 

@@ -15,6 +15,8 @@ public final class ItemHoverNbt {
     private ItemHoverNbt() {}
 
     public static String format(NBTTagCompound nbt) {
+        // Null encodes to the bare prefix, which decode() turns back into null (empty payload fails to decompress).
+        if (nbt == null) return PREFIX;
         try {
             return PREFIX + Base64.getEncoder().encodeToString(CompressedStreamTools.compress(nbt));
         } catch (IOException e) {
@@ -23,7 +25,7 @@ public final class ItemHoverNbt {
     }
 
     public static boolean isEncoded(String text) {
-        return text.startsWith(PREFIX);
+        return text != null && text.startsWith(PREFIX);
     }
 
     public static NBTTagCompound decode(String text) {

@@ -58,19 +58,23 @@ public class OutlineShapeHighlightHandler {
         GL11.glDisable(GL11.GL_TEXTURE_2D);
         GL11.glDepthMask(false);
 
-        Tessellator tessellator = Tessellator.instance;
-        tessellator.startDrawing(GL11.GL_LINES);
-        for (int i = 0; i < lines.size(); i += 3) {
-            tessellator.addVertex(
-                    (originX + lines.getDouble(i)) * TOWARDS_CAMERA,
-                    (originY + lines.getDouble(i + 1)) * TOWARDS_CAMERA,
-                    (originZ + lines.getDouble(i + 2)) * TOWARDS_CAMERA);
+        try {
+            Tessellator tessellator = Tessellator.instance;
+            tessellator.startDrawing(GL11.GL_LINES);
+            // i + 2 < size: a lines list whose length is not a multiple of 3 would read past the end otherwise.
+            for (int i = 0; i + 2 < lines.size(); i += 3) {
+                tessellator.addVertex(
+                        (originX + lines.getDouble(i)) * TOWARDS_CAMERA,
+                        (originY + lines.getDouble(i + 1)) * TOWARDS_CAMERA,
+                        (originZ + lines.getDouble(i + 2)) * TOWARDS_CAMERA);
+            }
+            tessellator.draw();
+        } finally {
+            // Restore even if drawing throws, or depth writes/texturing/blending stay broken for everything after.
+            GL11.glDepthMask(true);
+            GL11.glEnable(GL11.GL_TEXTURE_2D);
+            GL11.glDisable(GL11.GL_BLEND);
         }
-        tessellator.draw();
-
-        GL11.glDepthMask(true);
-        GL11.glEnable(GL11.GL_TEXTURE_2D);
-        GL11.glDisable(GL11.GL_BLEND);
 
         event.setCanceled(true);
     }

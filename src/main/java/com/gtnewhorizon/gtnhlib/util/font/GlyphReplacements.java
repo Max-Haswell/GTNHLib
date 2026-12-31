@@ -18,7 +18,11 @@ public final class GlyphReplacements {
     @Deprecated // Use registerCustomGlyph(String replacement, char original) instead
     public static String registerCustomGlyph(String replacement, String original) {
         customGlyphs.put(replacement, original);
-        customGlyphsNew.put(replacement.charAt(0), original.charAt(0));
+        // original is documented as nullable (novel glyphs have nothing to replace); charAt(0) used to NPE on it
+        // after the old map was already updated, leaving the two maps inconsistent.
+        if (original != null && !original.isEmpty() && replacement != null && !replacement.isEmpty()) {
+            customGlyphsNew.put(replacement.charAt(0), original.charAt(0));
+        }
         return replacement;
     }
 
@@ -28,6 +32,9 @@ public final class GlyphReplacements {
     }
 
     public static String registerCustomGlyph(String replacement, char original) {
+        if (replacement == null || replacement.isEmpty()) {
+            throw new IllegalArgumentException("replacement glyph string must be non-empty");
+        }
         customGlyphsNew.put(replacement.charAt(0), original);
         return replacement;
     }

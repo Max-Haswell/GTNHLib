@@ -32,10 +32,12 @@ public class VillagerNames {
         }
 
         if (skin != null) {
-            return skin.getResourceDomain() + "."
-                    + skin.getResourcePath().substring(
-                            skin.getResourcePath().lastIndexOf("/") + 1,
-                            skin.getResourcePath().length() - 4);
+            String path = skin.getResourcePath();
+            // Strip ".png" only when actually present: the blind length()-4 cut threw StringIndexOutOfBounds for
+            // short or extensionless skin paths registered by other mods.
+            int end = path.endsWith(".png") ? path.length() - 4 : path.length();
+            int start = Math.min(path.lastIndexOf("/") + 1, end);
+            return skin.getResourceDomain() + "." + path.substring(start, end);
         }
 
         return "misingno";

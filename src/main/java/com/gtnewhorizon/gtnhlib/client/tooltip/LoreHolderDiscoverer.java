@@ -29,7 +29,11 @@ public class LoreHolderDiscoverer {
         for (ASMData asmData : table.getAll(LoreHolder.class.getName())) {
             String className = asmData.getClassName();
             String fieldName = asmData.getObjectName();
-            String key = (String) asmData.getAnnotationInfo().get("value");
+            // getAnnotationInfo() can be null for annotations harvested without data; EventBusUtil guards the same
+            // call, this one did not and would NPE the whole discovery pass.
+            Map<String, Object> info = asmData.getAnnotationInfo();
+            if (info == null) continue;
+            String key = (String) info.get("value");
             if (StringUtils.isNotBlank(key)) {
                 LORE_FIELDS.add(new LoreField(className, fieldName, key));
             }

@@ -50,7 +50,8 @@ public interface ImmutableColor {
 
     @SideOnly(Side.CLIENT)
     default void makeActive() {
-        GL11.glColor4f(getRed() / 256f, getGreen() / 256f, getBlue() / 256f, getAlpha() / 256f);
+        // /255f, not /256f: 255 must map to 1.0f. Dividing by 256 made full-bright colors render slightly dark.
+        GL11.glColor4f(getRed() / 255f, getGreen() / 255f, getBlue() / 255f, getAlpha() / 255f);
     }
 
     default short[] toShorts() {

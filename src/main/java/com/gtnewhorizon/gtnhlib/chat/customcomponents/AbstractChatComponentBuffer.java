@@ -68,7 +68,14 @@ public abstract class AbstractChatComponentBuffer<T extends AbstractChatComponen
             return;
         }
 
-        String encoded = obj.get(id).getAsString();
+        String encoded;
+        try {
+            encoded = obj.get(id).getAsString();
+        } catch (RuntimeException e) {
+            // Crafted/modpack JSON may put a non-string under the id; getAsString() would throw out of chat parsing.
+            GTNHLib.LOG.error("Non-string value for chat component '{}': {}", id, e.getMessage());
+            return;
+        }
         this.decodeFromString(encoded);
     }
 

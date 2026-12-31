@@ -1,6 +1,7 @@
 package com.gtnewhorizon.gtnhlib.chat;
 
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
@@ -15,6 +16,7 @@ public final class ChatComponentCustomRegistry {
      * compile.
      */
     public static void register(Supplier<? extends AbstractChatComponentCustom> factory) {
+        Objects.requireNonNull(factory, "factory");
         AbstractChatComponentCustom instance = factory.get();
 
         String id = instance.getID();

@@ -2,7 +2,20 @@ package com.gtnewhorizon.gtnhlib.color;
 
 public class RGBColor implements ImmutableColor {
 
-    public static final ImmutableColor WHITE = new RGBColor(255, 255, 255, 255);
+    // Shared constant: the setters below would let any caller repaint white for the whole process, so this instance
+    // refuses mutation through them (use new RGBColor(255, 255, 255, 255) if you need a mutable white).
+    public static final ImmutableColor WHITE = new RGBColor(255, 255, 255, 255) {
+
+        @Override
+        public RGBColor set(int red, int green, int blue) {
+            throw new UnsupportedOperationException("RGBColor.WHITE is a shared constant; do not mutate it");
+        }
+
+        @Override
+        public RGBColor set(int red, int green, int blue, int alpha) {
+            throw new UnsupportedOperationException("RGBColor.WHITE is a shared constant; do not mutate it");
+        }
+    };
 
     public int red, green, blue, alpha;
 

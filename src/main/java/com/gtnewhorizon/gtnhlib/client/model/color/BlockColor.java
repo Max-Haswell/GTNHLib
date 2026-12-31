@@ -2,6 +2,7 @@ package com.gtnewhorizon.gtnhlib.client.model.color;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 
 import javax.annotation.Nullable;
 
@@ -47,6 +48,8 @@ public class BlockColor {
     }
 
     public static int getColor(Block block, ItemStack stack, int tintIndex) {
+        // Guard: stack.getItemDamage() NPE'd with no context when a null stack was passed.
+        Objects.requireNonNull(stack, "stack");
         return getColor(block, null, stack, 0, 0, 0, stack.getItemDamage(), tintIndex);
     }
 

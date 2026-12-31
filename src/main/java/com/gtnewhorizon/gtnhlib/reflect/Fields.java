@@ -406,9 +406,11 @@ public class Fields {
                     throw new ClassCastException(
                             "Illegal reflective access to field of " + klass
                                     + " using object of type "
-                                    + obj.getClass());
+                                    + (obj == null ? null : obj.getClass()));
                 }
-                if (!accessType.isAssignableFrom(value.getClass())) {
+                // A null value is legitimate for reference fields (and the main reason the Unsafe path exists, for
+                // static final fields); value.getClass() used to NPE on it before the write could happen.
+                if (value != null && !accessType.isAssignableFrom(value.getClass())) {
                     throw new ClassCastException(
                             "Illegal reflective set of value of type " + value.getClass()
                                     + " to field of type "
