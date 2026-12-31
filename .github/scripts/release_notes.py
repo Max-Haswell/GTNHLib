@@ -49,12 +49,15 @@ def previous_tag(tag, commit):
     return None
 
 
-def description_for(commit, subject):
+def descriptions_for(commit, subject):
+    # Every Release-Notes trailer is its own change in the table, so one commit that bundles
+    # several changes lists each of them instead of collapsing into its subject line
+    notes = []
     for line in git("show", "-s", "--format=%b", commit).splitlines():
         note = NOTE_PATTERN.fullmatch(line.strip())
         if note:
-            return note.group(1).strip()
-    return subject.replace("[skip release]", "").strip()
+            notes.append(note.group(1).strip())
+    return notes or [subject.replace("[skip release]", "").strip()]
 
 
 def changes_for(tag, commit, curated_directory=CURATED_DIRECTORY):
@@ -80,7 +83,8 @@ def changes_for(tag, commit, curated_directory=CURATED_DIRECTORY):
     changes = []
     for line in output.splitlines():
         sha, subject = line.split("\t", 1)
-        changes.append((sha, description_for(sha, subject)))
+        for description in descriptions_for(sha, subject):
+            changes.append((sha, description))
     return changes
 
 

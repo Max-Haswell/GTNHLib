@@ -1,0 +1,38 @@
+[
+  {
+    "commit": "dde4b2f6aecdf8c483cc09aadbf06b41fc8e2804",
+    "description": "В ItemStackMap точная запись теперь имеет приоритет над wildcard-записями"
+  },
+  {
+    "commit": "dde4b2f6aecdf8c483cc09aadbf06b41fc8e2804",
+    "description": "В команде блокстейтов имя свойства meta сравнивается через equals, а не по ссылке"
+  },
+  {
+    "commit": "dde4b2f6aecdf8c483cc09aadbf06b41fc8e2804",
+    "description": "assert-проверки в командах, сетевой синхронизации, GUI и конфиге заменены явными проверками на null"
+  },
+  {
+    "commit": "dde4b2f6aecdf8c483cc09aadbf06b41fc8e2804",
+    "description": "Парсинг JSON-моделей выдаёт понятные ошибки вместо NPE на битых ресурс-паках"
+  },
+  {
+    "commit": "dde4b2f6aecdf8c483cc09aadbf06b41fc8e2804",
+    "description": "Один битый файл модели больше не прерывает сбор текстур всего ресурс-пака"
+  },
+  {
+    "commit": "dde4b2f6aecdf8c483cc09aadbf06b41fc8e2804",
+    "description": "OctavesSampler проверяет длины массивов и нулевую сумму амплитуд"
+  },
+  {
+    "commit": "dde4b2f6aecdf8c483cc09aadbf06b41fc8e2804",
+    "description": "BlockPos.getAllInBox возвращает пустой итератор на инвертированном диапазоне вместо бесконечного цикла"
+  },
+  {
+    "commit": "dde4b2f6aecdf8c483cc09aadbf06b41fc8e2804",
+    "description": "FilesUtil.openUri не дублирует схему URI и логирует ошибки вместо printStackTrace"
+  },
+  {
+    "commit": "a1bf0e96d5b6ae4e63907c6bf387246f0fed0d36",
+    "description": "ItemStackMap не падает с NPE до регистрации ванильных предметов"
+  }
+]

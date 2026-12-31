@@ -59,6 +59,24 @@ class ReleaseNotesTest(unittest.TestCase):
         self.assertNotIn(base, [sha for sha, _ in changes])
         self.assertIn(r"Исправление \| интерфейса", release_notes.render("v2", "a/b", "https://github.com", changes))
 
+    def test_multiple_trailers_expand_to_multiple_changes(self):
+        self.commit("Initial")
+        self.git("tag", "-a", "v1", "-m", "v1")
+        bundled = self.commit(
+            "Bundled fixes",
+            "Release-Notes: Первое изменение\nRelease-Note: Второе изменение\nRelease-Notes: Третье изменение",
+        )
+        self.git("tag", "v2")
+        changes = release_notes.changes_for("v2", bundled, self.root / "none")
+        self.assertEqual(
+            changes,
+            [
+                (bundled, "Первое изменение"),
+                (bundled, "Второе изменение"),
+                (bundled, "Третье изменение"),
+            ],
+        )
+
     def test_first_release_falls_back_to_tag_commit(self):
         self.commit("Upstream history")
         current = self.commit("First release")
