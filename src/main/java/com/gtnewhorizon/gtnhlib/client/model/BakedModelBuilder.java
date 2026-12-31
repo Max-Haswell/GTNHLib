@@ -233,20 +233,23 @@ public class BakedModelBuilder {
                 builder.textureWidth,
                 builder.textureHeight
             );
+            // Faces 4 (-Z) and 5 (+Z) span xWidth in U, like the top/bottom columns (faces 2/3) they must align
+            // with in the box unwrap. These used yWidth instead, shifting/skewing their UVs whenever
+            // xWidth != yWidth (invisible only on cubes).
             this.quadList[4] = new TexturedQuad(
                 new PositionTextureVertex[] {positiontexturevertex, positiontexturevertex7, positiontexturevertex2, positiontexturevertex1},
                 texOffsetX + zWidth,
                 texOffsetY + zWidth,
-                texOffsetX + zWidth + yWidth,
+                texOffsetX + zWidth + xWidth,
                 texOffsetY + zWidth + yWidth,
                 builder.textureWidth,
                 builder.textureHeight
             );
             this.quadList[5] = new TexturedQuad(
                 new PositionTextureVertex[] {positiontexturevertex3, positiontexturevertex4, positiontexturevertex5, positiontexturevertex6},
-                texOffsetX + zWidth + yWidth + zWidth,
+                texOffsetX + zWidth + xWidth + zWidth,
                 texOffsetY + zWidth,
-                texOffsetX + zWidth + yWidth + zWidth + yWidth,
+                texOffsetX + zWidth + xWidth + zWidth + xWidth,
                 texOffsetY + zWidth + yWidth,
                 builder.textureWidth,
                 builder.textureHeight

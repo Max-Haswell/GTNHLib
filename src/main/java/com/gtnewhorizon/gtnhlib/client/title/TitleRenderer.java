@@ -12,6 +12,7 @@ import net.minecraft.util.MathHelper;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 
+import com.gtnewhorizon.gtnhlib.GTNHLib;
 import com.gtnewhorizon.gtnhlib.GTNHLibConfig;
 import com.gtnewhorizon.gtnhlib.compat.DashboardHud;
 import com.gtnewhorizon.gtnhlib.compat.Mods;
@@ -240,17 +241,20 @@ public class TitleRenderer {
         float preZ = itemRender.zLevel;
         itemRender.zLevel = -50F;
 
-        FontRenderer font = icon.getItem().getFontRenderer(icon);
-        if (font == null) font = mc.fontRenderer;
-
         try {
+            // The font lookup used to sit outside the try: if it threw (e.g. a null item), the glPopMatrix at the
+            // end of this method never ran and the matrix stack leaked one level per frame. Keep every throwing
+            // call inside, and restore the item-render state in finally.
+            FontRenderer font = icon.getItem().getFontRenderer(icon);
+            if (font == null) font = mc.fontRenderer;
             itemRender.renderItemAndEffectIntoGUI(font, mc.getTextureManager(), icon, 0, 0);
-        } catch (Exception ignored) {}
-
-        itemRender.zLevel = preZ;
-
-        itemRender.renderWithColor = prevRenderWithColor;
-        GL11.glAlphaFunc(GL11.GL_GREATER, 0.1F);
+        } catch (Exception e) {
+            GTNHLib.LOG.debug("Failed to render title icon", e);
+        } finally {
+            itemRender.zLevel = preZ;
+            itemRender.renderWithColor = prevRenderWithColor;
+            GL11.glAlphaFunc(GL11.GL_GREATER, 0.1F);
+        }
 
         RenderHelper.disableStandardItemLighting();
         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
