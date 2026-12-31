@@ -32,6 +32,10 @@ public final class VertexFlags {
     }
 
     public static VertexFormat getFormat(int flags) {
+        if (flags < 0 || flags >= BITSET_SIZE) {
+            throw new IllegalArgumentException(
+                    "Vertex flags " + flags + " (expected 0 to " + (BITSET_SIZE - 1) + ")");
+        }
         return DefaultVertexFormat.ALL_FORMATS[flags];
     }
 }

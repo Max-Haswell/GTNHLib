@@ -38,6 +38,8 @@ public class DirectTessellator extends Tessellator {
     protected long writePtr;
     protected long endPtr;
 
+    private boolean deleted;
+
     public DirectTessellator(ByteBuffer initial) {
         this(initial, false);
     }
@@ -184,12 +186,18 @@ public class DirectTessellator extends Tessellator {
 
         final long used = bufferLimit();
 
-        int newCapacity = bufferCapacity() * 2;
         long required = used + bytes;
+        long newCapacityLong = (long) bufferCapacity() * 2;
 
-        while (newCapacity < required) {
-            newCapacity *= 2;
+        while (newCapacityLong < required) {
+            newCapacityLong *= 2;
         }
+        // Doubling in int overflowed to a negative value (then 0) for capacities >= 2^30, looping forever once
+        // the requested size no longer fits an int buffer. Fail fast instead of hanging the render thread.
+        if (newCapacityLong > Integer.MAX_VALUE) {
+            throw new IllegalStateException("Vertex buffer requested size " + required + " bytes is too large");
+        }
+        int newCapacity = (int) newCapacityLong;
 
         if (!isResized()) {
             long newPtr = nmemAllocChecked(newCapacity);
@@ -396,31 +404,35 @@ public class DirectTessellator extends Tessellator {
 
         // Allocate temp buffer
         ByteBuffer temp = memAlloc(newBufferSize);
-        long tempPtr = memAddress0(temp);
+        try {
+            long tempPtr = memAddress0(temp);
 
-        long readPtr = startPtr;
-        long writePtrTemp = tempPtr;
+            long readPtr = startPtr;
+            long writePtrTemp = tempPtr;
 
-        for (int i = 0; i < vertexCount; i++) {
-            float x = memGetFloat(readPtr);
-            float y = memGetFloat(readPtr + 4);
-            float z = memGetFloat(readPtr + 8);
-            readPtr += 12;
+            for (int i = 0; i < vertexCount; i++) {
+                float x = memGetFloat(readPtr);
+                float y = memGetFloat(readPtr + 4);
+                float z = memGetFloat(readPtr + 8);
+                readPtr += 12;
 
-            // Read other attributes from old format
-            readPtr = oldFormat.readFromBuffer0(readPtr, this);
+                // Read other attributes from old format
+                readPtr = oldFormat.readFromBuffer0(readPtr, this);
 
-            // Write vertex into temporary buffer using new format
-            writePtrTemp = newFormat.writeToBuffer0(writePtrTemp, this, x, y, z);
+                // Write vertex into temporary buffer using new format
+                writePtrTemp = newFormat.writeToBuffer0(writePtrTemp, this, x, y, z);
+            }
+
+            // Copy back to main buffer
+            ensureCapacity(newBufferSize); // make sure the main buffer is large enough
+            memCopy(tempPtr, startPtr, newBufferSize);
+            writePtr = startPtr + newBufferSize;
+            this.format = newFormat;
+        } finally {
+            // Free the temporary buffer even when conversion/copy throws; otherwise native memory leaks on
+            // every failed format fix.
+            memFree(temp);
         }
-
-        // Copy back to main buffer
-        ensureCapacity(newBufferSize); // make sure the main buffer is large enough
-        memCopy(tempPtr, startPtr, newBufferSize);
-        writePtr = startPtr + newBufferSize;
-
-        memFree(temp); // free temporary buffer
-        this.format = newFormat;
     }
 
     protected final VertexFormat getOptimalVertexFormat() {
@@ -524,6 +536,12 @@ public class DirectTessellator extends Tessellator {
      * Deletes the allocated byte buffer.
      */
     public void delete() {
+        // A second delete() would nmemFree(baseAddress) again — a native double-free crashes the JVM instead of
+        // throwing. Fail fast with a catchable exception.
+        if (deleted) {
+            throw new IllegalStateException("DirectTessellator already deleted");
+        }
+        deleted = true;
         reset();
         nmemFree(baseAddress);
     }

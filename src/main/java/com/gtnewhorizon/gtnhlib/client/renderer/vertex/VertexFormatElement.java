@@ -31,6 +31,17 @@ public class VertexFormatElement {
 
     public VertexFormatElement(int index, Type type, Usage usage, int count, int vertexBit,
             @NotNull IVertexAttributeWriter writer, int padding) {
+        // Fail here instead of corrupting vertex math later: a null type NPEs at getSize() below, and a negative
+        // count/padding yields a negative byteSize that silently desyncs every format built from this element.
+        java.util.Objects.requireNonNull(type, "type");
+        java.util.Objects.requireNonNull(usage, "usage");
+        java.util.Objects.requireNonNull(writer, "writer");
+        if (count < 0) {
+            throw new IllegalArgumentException("Vertex element count " + count + " (expected >= 0)");
+        }
+        if (padding < 0) {
+            throw new IllegalArgumentException("Vertex element padding " + padding + " (expected >= 0)");
+        }
         this.index = index;
         this.type = type;
         this.usage = usage;
