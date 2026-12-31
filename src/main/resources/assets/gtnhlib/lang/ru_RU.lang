@@ -334,6 +334,7 @@ gtnhlib.chat.teams.help.12=%s merge accept [команда] — [Владеле�
 gtnhlib.chat.teams.help.13=%s merge deny [команда] — [Владелец] отклонить ожидающий запрос на объединение.
 gtnhlib.chat.teams.help.14=%s disband — [Владелец] распустить вашу команду.
 
+
 # Административные команды GTNHTeams
 gtnhlib.chat.teams.admin.error.team_not_found=Команда с названием %s не найдена.
 gtnhlib.chat.teams.admin.error.cannot_disband_solo_team=Нельзя распустить команду, в которой только один игрок.
