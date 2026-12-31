@@ -15,6 +15,7 @@ public final class VertexBufferStorage implements IVertexBuffer {
 
     private int id;
     private int vertexCount;
+    private boolean allocated;
     private final VertexFormat format;
     private final int drawMode;
     private final int flags;
