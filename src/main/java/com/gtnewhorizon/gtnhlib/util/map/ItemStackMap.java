@@ -68,7 +68,10 @@ public final class ItemStackMap<T> extends AbstractMap<ItemStack, T> {
     }
 
     static int actualDamage(ItemStack stack) {
-        return Items.diamond.getDamage(stack);
+        // Items.diamond is only a shim that returns the raw damage; it is null until the vanilla items are
+        // registered (e.g. in unit tests), where the stack's own damage value is the only option
+        Item diamond = Items.diamond;
+        return diamond != null ? diamond.getDamage(stack) : stack.getItemDamage();
     }
 
     static ItemStack wildcard(Item item, boolean nbtsensitive) {
