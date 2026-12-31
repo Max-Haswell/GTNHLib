@@ -1,5 +1,6 @@
 package com.gtnewhorizon.gtnhlib.util;
 
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -17,6 +18,10 @@ public class ClientPlayerUtils {
     }
 
     public static Set<String> getOnlinePlayers() {
+        // Outside of a world (main menu, connecting) there is no player or network handler yet.
+        if (Minecraft.getMinecraft().thePlayer == null || Minecraft.getMinecraft().thePlayer.sendQueue == null) {
+            return Collections.emptySet();
+        }
         return Minecraft.getMinecraft().thePlayer.sendQueue.playerInfoList.stream().map(info -> info.name)
                 .collect(Collectors.toSet());
     }

@@ -272,15 +272,17 @@ public final class SyncedKeybind {
     void serverActivate(boolean keyDown, EntityPlayerMP player) {
         this.serverMapping.put(player, keyDown);
 
+        // Iterate over snapshots: listeners may register or unregister themselves (or others) from inside
+        // onKeyPressed, and live WeakHashMap-backed sets would fail fast with ConcurrentModificationException.
         // Player listeners
         Set<IKeyPressedListener> listenerSet = playerListeners.get(player);
         if (listenerSet != null && !listenerSet.isEmpty()) {
-            for (IKeyPressedListener listener : listenerSet) {
+            for (IKeyPressedListener listener : new ArrayList<>(listenerSet)) {
                 listener.onKeyPressed(player, this, keyDown);
             }
         }
         // Global listeners
-        for (IKeyPressedListener listener : globalListeners) {
+        for (IKeyPressedListener listener : new ArrayList<>(globalListeners)) {
             listener.onKeyPressed(player, this, keyDown);
         }
     }

@@ -1,5 +1,6 @@
 package com.gtnewhorizon.gtnhlib.util;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -31,7 +32,9 @@ public class ServerPlayerUtils {
     public static void forAllOnlinePlayers(Consumer<EntityPlayerMP> consumer) {
         MinecraftServer server = MinecraftServer.getServer();
         if (server == null) return;
-        for (EntityPlayerMP playerEntity : server.getConfigurationManager().playerEntityList) {
+        // Snapshot first: the consumer may add or remove players (e.g. kick on some condition), which would
+        // otherwise throw ConcurrentModificationException on the live list.
+        for (EntityPlayerMP playerEntity : new ArrayList<>(server.getConfigurationManager().playerEntityList)) {
             consumer.accept(playerEntity);
         }
     }
