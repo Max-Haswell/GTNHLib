@@ -44,6 +44,8 @@ class ReleaseNotesTest(unittest.TestCase):
         self.assertIn("https://github.com/Example/GTNHLib/releases/download/v2/GTNHLib-v2.jar", notes)
         self.assertIn("2. Установите Minecraft **1.7.10** с **Forge 10.13.4.1614**", notes)
         self.assertIn("UniMixins 0.1.23 или новее", notes)
+        self.assertIn("https://github.com/Max-Haswell/UniMixins/tree/arena%2F0cecca00-unimixins", notes)
+        self.assertNotIn("LegacyModdingMC", notes)
         self.assertIn("3. Поместите `GTNHLib-v2.jar` в папку `mods`", notes)
 
     def test_range_trailer_and_skipped_marker(self):

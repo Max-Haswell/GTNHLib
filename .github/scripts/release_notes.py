@@ -107,7 +107,7 @@ def render(tag, repository, server, changes):
             "### Установка",
             "",
             f"1. Скачайте [**{asset}**]({base}/releases/download/{tag}/{asset}) из раздела с файлами релиза ниже.",
-            "2. Установите Minecraft **1.7.10** с **Forge 10.13.4.1614** и [UniMixins 0.1.23 или новее](https://github.com/LegacyModdingMC/UniMixins/releases), если они ещё не установлены. Для UniMixins нужен файл `unimixins-all` (не `-dev`).",
+            "2. Установите Minecraft **1.7.10** с **Forge 10.13.4.1614** и [UniMixins 0.1.23 или новее](https://github.com/Max-Haswell/UniMixins/tree/arena%2F0cecca00-unimixins), если они ещё не установлены. Для UniMixins нужен файл `unimixins-all` (не `-dev`).",
             f"3. Поместите `{asset}` в папку `mods` клиента или сервера. При обновлении удалите старую версию GTNHLib и перезапустите игру или сервер.",
         ]
     )
