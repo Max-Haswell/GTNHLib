@@ -4,6 +4,7 @@ import java.io.IOException;
 
 import net.minecraft.client.network.NetHandlerPlayClient;
 import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.IChatComponent;
 
 import com.gtnewhorizon.gtnhlib.GTNHLib;
@@ -41,8 +42,12 @@ public class PacketMessageAboveHotbar implements IPacket {
 
     @Override
     public void decode(PacketBuffer buf) throws IOException {
-        chatComponent = IChatComponent.Serializer
+        // The serializer returns null for malformed component JSON; executeClient dereferences the component
+        // unconditionally, so substitute an empty one (same fallback MessageTitle.deserialize uses) instead of
+        // NPE-ing the client on a bad packet.
+        IChatComponent parsed = IChatComponent.Serializer
                 .func_150699_a(buf.readStringFromBuffer(NetworkUtils.MAX_STRING_BYTES));
+        chatComponent = parsed != null ? parsed : new ChatComponentText("");
         displayDuration = buf.readInt();
         drawShadow = buf.readBoolean();
         shouldFade = buf.readBoolean();

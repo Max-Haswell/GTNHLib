@@ -26,7 +26,9 @@ public class PacketViewDistance implements IPacket {
 
     @Override
     public void decode(PacketBuffer buf) {
-        viewDistance = buf.readInt();
+        // Clamp to vanilla's server view-distance range: the value lands in a public static that other mods read,
+        // and an out-of-range value from a buggy/poisoned server would corrupt their chunk-loading math.
+        viewDistance = Math.max(2, Math.min(32, buf.readInt()));
     }
 
     @Override
