@@ -115,8 +115,10 @@ public class ModelQuad implements ModelQuadViewMutable {
 
     @Override
     public void setLightFace(ModelQuadFacing face) {
+        java.util.Objects.requireNonNull(face, "face");
         if (!face.isDirection()) {
-            throw new IllegalArgumentException();
+            throw new IllegalArgumentException(
+                    "Light face must be a direction (POS_X..NEG_Z), got " + face);
         }
         this.direction = face;
     }
@@ -343,6 +345,10 @@ public class ModelQuad implements ModelQuadViewMutable {
             this.direction = sourceQuad.direction;
             this.hasAmbientOcclusion = sourceQuad.hasAmbientOcclusion;
             this.shaderBlockId = sourceQuad.shaderBlockId;
+            // emissiveness/dirShading were missing here (and in the generic branch below): deep copies via
+            // ModelQuadUtil.deepCopyQuads silently lost the emissive brightness floor and directional shading.
+            this.emissiveness = sourceQuad.emissiveness;
+            this.dirShading = sourceQuad.dirShading;
         } else {
             // Fallback for generic ModelQuadView sources - copy element by element
             for (int i = 0; i < 4; i++) {
@@ -365,6 +371,8 @@ public class ModelQuad implements ModelQuadViewMutable {
             this.direction = source.getLightFace();
             this.hasAmbientOcclusion = source.hasAmbientOcclusion();
             this.shaderBlockId = source.getShaderBlockId();
+            this.emissiveness = source.getEmissiveness();
+            this.dirShading = source.hasDirectionalShading();
         }
         return this;
     }

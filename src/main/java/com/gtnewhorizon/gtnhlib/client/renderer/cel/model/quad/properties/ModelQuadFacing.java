@@ -92,11 +92,13 @@ public enum ModelQuadFacing {
     }
 
     public static ModelQuadFacing fromEnumFacing(EnumFacing dir) {
+        // EnumFacing.EAST has stepX +1 and WEST stepX -1 (as in ForgeDirection, which fromForgeDir maps
+        // correctly); this mapping had WEST/EAST swapped, mirroring X for anyone converting via EnumFacing.
         return switch (dir) {
             case UP -> POS_Y;
             case DOWN -> NEG_Y;
-            case WEST -> POS_X;
-            case EAST -> NEG_X;
+            case WEST -> NEG_X;
+            case EAST -> POS_X;
             case NORTH -> NEG_Z;
             case SOUTH -> POS_Z;
         };
@@ -118,8 +120,8 @@ public enum ModelQuadFacing {
         return switch (this) {
             case POS_Y -> EnumFacing.UP;
             case NEG_Y -> EnumFacing.DOWN;
-            case POS_X -> EnumFacing.WEST;
-            case NEG_X -> EnumFacing.EAST;
+            case POS_X -> EnumFacing.EAST;
+            case NEG_X -> EnumFacing.WEST;
             case POS_Z -> EnumFacing.SOUTH;
             case NEG_Z -> EnumFacing.NORTH;
             case UNASSIGNED -> throw new IllegalArgumentException(
