@@ -39,7 +39,9 @@ public final class TitleCommand extends CommandBase {
         }
 
         EntityPlayerMP player = getPlayer(sender, args[0]);
-        String action = args[1].toLowerCase();
+        // Locale.ROOT: under a Turkish default locale "TITLE".toLowerCase() is "tıtle", which would miss every
+        // switch case below even though the user typed a valid action.
+        String action = args[1].toLowerCase(java.util.Locale.ROOT);
 
         switch (action) {
             case "clear":

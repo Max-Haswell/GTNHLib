@@ -59,8 +59,12 @@ public final class IndexBuffer {
     public void upload(int start, int end) {
         setIndexType(selectIndexType(end));
         final ByteBuffer data = createQuadEBOBuffer(start, end, dataType);
-        upload(data);
-        memFree(data);
+        try {
+            upload(data);
+        } finally {
+            // Free even when the upload throws; otherwise the native buffer leaks on every failed upload.
+            memFree(data);
+        }
     }
 
     public int getId() {
@@ -90,6 +94,10 @@ public final class IndexBuffer {
      * Buffer must be freed via {@link com.gtnewhorizon.gtnhlib.bytebuf.MemoryUtilities#memFree(ByteBuffer)} afterwards.
      */
     private static ByteBuffer createQuadEBOBuffer(int start, int end, int indexType) {
+        if (start < 0 || end < start) {
+            throw new IllegalArgumentException(
+                    "Invalid quad index range start=" + start + ", end=" + end + " (expected 0 <= start <= end)");
+        }
         final int quadCount = (end - start) / 4;
         final int indexSize = getIndexSize(indexType);
         final ByteBuffer data = memAlloc(quadCount * 6 * indexSize);
@@ -117,12 +125,20 @@ public final class IndexBuffer {
 
     public static IndexBuffer convertQuadsToTrigs(int start, int end) {
         final IndexBuffer ebo = new IndexBuffer();
-        ebo.setIndexType(selectIndexType(end));
-
-        final ByteBuffer data = createQuadEBOBuffer(start, end, ebo.dataType);
-        ebo.allocateImmutable(data);
-
-        memFree(data);
+        ByteBuffer data = null;
+        try {
+            ebo.setIndexType(selectIndexType(end));
+            data = createQuadEBOBuffer(start, end, ebo.dataType);
+            ebo.allocateImmutable(data);
+        } catch (RuntimeException | Error e) {
+            // Don't leak the freshly generated GL buffer (or, via finally, the native staging buffer) on failure.
+            ebo.delete();
+            throw e;
+        } finally {
+            if (data != null) {
+                memFree(data);
+            }
+        }
 
         return ebo;
     }

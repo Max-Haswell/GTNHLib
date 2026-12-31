@@ -42,8 +42,12 @@ public final class VertexBufferStorage implements IVertexBuffer {
         allocated = true;
         this.vertexCount = vertexCount;
         bind();
-        GL44.glBufferStorage(GL15.GL_ARRAY_BUFFER, data, this.flags);
-        unbind();
+        try {
+            GL44.glBufferStorage(GL15.GL_ARRAY_BUFFER, data, this.flags);
+        } finally {
+            // Unbind even on failure; leaving this buffer bound to GL_ARRAY_BUFFER corrupts later rendering.
+            unbind();
+        }
     }
 
     @Override
@@ -52,8 +56,11 @@ public final class VertexBufferStorage implements IVertexBuffer {
             throw new UnsupportedOperationException("Cannot call update() on an immutable buffer!");
         }
         this.bind();
-        GL15.glBufferSubData(GL15.GL_ARRAY_BUFFER, offset, buffer);
-        this.unbind();
+        try {
+            GL15.glBufferSubData(GL15.GL_ARRAY_BUFFER, offset, buffer);
+        } finally {
+            this.unbind();
+        }
     }
 
     @Override
