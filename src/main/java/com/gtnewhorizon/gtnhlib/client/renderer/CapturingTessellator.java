@@ -180,6 +180,9 @@ public class CapturingTessellator extends Tessellator implements ITessellatorIns
     }
 
     public CapturingTessellator tex(double u, double v) {
+        // tex/color/normal/brightness used to skip ensureBuffer() (only pos() called it): starting a vertex with
+        // tex() before any pos() wrote into a null/unallocated rawBuffer.
+        ensureBuffer();
         this.rawBuffer[this.rawBufferIndex + TEX_X_INDEX] = Float.floatToRawIntBits((float) u);
         this.rawBuffer[this.rawBufferIndex + TEX_Y_INDEX] = Float.floatToRawIntBits((float) v);
         this.hasTexture = true;
@@ -193,6 +196,7 @@ public class CapturingTessellator extends Tessellator implements ITessellatorIns
 
     public CapturingTessellator color(int red, int green, int blue, int alpha) {
         if (this.isColorDisabled) return this;
+        ensureBuffer();
         red = clamp_int(red, 0, 255);
         green = clamp_int(green, 0, 255);
         blue = clamp_int(blue, 0, 255);
@@ -212,6 +216,7 @@ public class CapturingTessellator extends Tessellator implements ITessellatorIns
     }
 
     public CapturingTessellator normal(float x, float y, float z) {
+        ensureBuffer();
         final byte b0 = (byte) ((int) (x * 127.0F));
         final byte b1 = (byte) ((int) (y * 127.0F));
         final byte b2 = (byte) ((int) (z * 127.0F));
@@ -243,6 +248,7 @@ public class CapturingTessellator extends Tessellator implements ITessellatorIns
     }
 
     public CapturingTessellator brightness(int brightness) {
+        ensureBuffer();
         this.rawBuffer[this.rawBufferIndex + LIGHT_INDEX] = brightness;
         this.hasBrightness = true;
 

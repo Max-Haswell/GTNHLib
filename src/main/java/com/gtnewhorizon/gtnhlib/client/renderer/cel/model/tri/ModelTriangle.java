@@ -134,6 +134,9 @@ public class ModelTriangle implements ModelPrimitiveView {
      */
     public void copyVertexFromBuffer(int[] rawBuffer, int srcOffset, int destIdx) {
         System.arraycopy(rawBuffer, srcOffset, data, vertexOffset(destIdx), VERTEX_SIZE);
+        // Positions changed: drop the cached face normal (setX/setY/setZ already do). Without this, a pooled
+        // triangle reused by PrimitiveExtractor kept reporting the previous capture's normal.
+        computedNormal = 0;
     }
 
     /**

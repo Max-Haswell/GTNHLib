@@ -1,6 +1,7 @@
 package com.gtnewhorizon.gtnhlib.client.renderer;
 
 import static com.gtnewhorizon.gtnhlib.client.renderer.cel.util.ModelQuadUtil.DEFAULT_COLOR;
+import static com.gtnewhorizon.gtnhlib.client.renderer.cel.util.ModelQuadUtil.DEFAULT_LIGHTMAP;
 import static com.gtnewhorizon.gtnhlib.client.renderer.cel.util.ModelQuadUtil.VERTEX_SIZE;
 
 import java.util.List;
@@ -116,7 +117,8 @@ public final class PrimitiveExtractor {
                         offsetZ,
                         shaderBlockId,
                         linePool,
-                        collectedPrimitives);
+                        collectedPrimitives,
+                        flags);
                 break;
             case GL11.GL_LINE_STRIP:
                 extractLineStrip(
@@ -127,7 +129,8 @@ public final class PrimitiveExtractor {
                         offsetZ,
                         shaderBlockId,
                         linePool,
-                        collectedPrimitives);
+                        collectedPrimitives,
+                        flags);
                 flags.drawMode = GL11.GL_LINES; // Converted to individual lines
                 break;
             case GL11.GL_LINE_LOOP:
@@ -139,7 +142,8 @@ public final class PrimitiveExtractor {
                         offsetZ,
                         shaderBlockId,
                         linePool,
-                        collectedPrimitives);
+                        collectedPrimitives,
+                        flags);
                 flags.drawMode = GL11.GL_LINES;
                 break;
             case GL11.GL_TRIANGLE_STRIP:
@@ -212,7 +216,7 @@ public final class PrimitiveExtractor {
             copyVertexToTriangle(rawBuffer, srcOffset + 0 * VERTEX_SIZE, tri1, 0);
             copyVertexToTriangle(rawBuffer, srcOffset + 1 * VERTEX_SIZE, tri1, 1);
             copyVertexToTriangle(rawBuffer, srcOffset + 2 * VERTEX_SIZE, tri1, 2);
-            if (!flags.hasColor) setDefaultTriangleColors(tri1);
+            applyTriangleDefaults(tri1, flags);
             tri1.setShaderBlockId(shaderBlockId);
             tri1.applyOffset(offsetX, offsetY, offsetZ);
             collected.add(tri1);
@@ -222,7 +226,7 @@ public final class PrimitiveExtractor {
             copyVertexToTriangle(rawBuffer, srcOffset + 0 * VERTEX_SIZE, tri2, 0);
             copyVertexToTriangle(rawBuffer, srcOffset + 2 * VERTEX_SIZE, tri2, 1);
             copyVertexToTriangle(rawBuffer, srcOffset + 3 * VERTEX_SIZE, tri2, 2);
-            if (!flags.hasColor) setDefaultTriangleColors(tri2);
+            applyTriangleDefaults(tri2, flags);
             tri2.setShaderBlockId(shaderBlockId);
             tri2.applyOffset(offsetX, offsetY, offsetZ);
             collected.add(tri2);
@@ -275,7 +279,7 @@ public final class PrimitiveExtractor {
             copyVertexToTriangle(rawBuffer, v1 * VERTEX_SIZE, tri, 1);
             copyVertexToTriangle(rawBuffer, v2 * VERTEX_SIZE, tri, 2);
 
-            if (!flags.hasColor) setDefaultTriangleColors(tri);
+            applyTriangleDefaults(tri, flags);
 
             tri.setShaderBlockId(shaderBlockId);
             tri.applyOffset(offsetX, offsetY, offsetZ);
@@ -298,7 +302,7 @@ public final class PrimitiveExtractor {
             copyVertexToTriangle(rawBuffer, (i + 1) * VERTEX_SIZE, tri, 1);
             copyVertexToTriangle(rawBuffer, (i + 2) * VERTEX_SIZE, tri, 2);
 
-            if (!flags.hasColor) setDefaultTriangleColors(tri);
+            applyTriangleDefaults(tri, flags);
 
             tri.setShaderBlockId(shaderBlockId);
             tri.applyOffset(offsetX, offsetY, offsetZ);
@@ -309,7 +313,8 @@ public final class PrimitiveExtractor {
     // ==================== LINES ====================
 
     private static void extractLines(int[] rawBuffer, int vertexCount, int offsetX, int offsetY, int offsetZ,
-            int shaderBlockId, ObjectPooler<ModelLine> linePool, List<ModelPrimitiveView> collected) {
+            int shaderBlockId, ObjectPooler<ModelLine> linePool, List<ModelPrimitiveView> collected,
+            CapturingTessellator.Flags flags) {
 
         final int numLines = vertexCount / 2;
         for (int i = 0; i < numLines; i++) {
@@ -318,6 +323,7 @@ public final class PrimitiveExtractor {
 
             final ModelLine line = linePool.getInstance();
             line.setState(rawBuffer, srcOffset);
+            applyLineDefaults(line, flags);
             line.setShaderBlockId(shaderBlockId);
             line.applyOffset(offsetX, offsetY, offsetZ);
             collected.add(line);
@@ -325,7 +331,8 @@ public final class PrimitiveExtractor {
     }
 
     private static void extractLineStrip(int[] rawBuffer, int vertexCount, int offsetX, int offsetY, int offsetZ,
-            int shaderBlockId, ObjectPooler<ModelLine> linePool, List<ModelPrimitiveView> collected) {
+            int shaderBlockId, ObjectPooler<ModelLine> linePool, List<ModelPrimitiveView> collected,
+            CapturingTessellator.Flags flags) {
 
         if (vertexCount < 2) return;
 
@@ -335,6 +342,7 @@ public final class PrimitiveExtractor {
 
             copyVertexToLine(rawBuffer, i * VERTEX_SIZE, line, 0);
             copyVertexToLine(rawBuffer, (i + 1) * VERTEX_SIZE, line, 1);
+            applyLineDefaults(line, flags);
 
             line.setShaderBlockId(shaderBlockId);
             line.applyOffset(offsetX, offsetY, offsetZ);
@@ -343,7 +351,8 @@ public final class PrimitiveExtractor {
     }
 
     private static void extractLineLoop(int[] rawBuffer, int vertexCount, int offsetX, int offsetY, int offsetZ,
-            int shaderBlockId, ObjectPooler<ModelLine> linePool, List<ModelPrimitiveView> collected) {
+            int shaderBlockId, ObjectPooler<ModelLine> linePool, List<ModelPrimitiveView> collected,
+            CapturingTessellator.Flags flags) {
 
         if (vertexCount < 2) return;
 
@@ -352,6 +361,7 @@ public final class PrimitiveExtractor {
             final ModelLine line = linePool.getInstance();
             copyVertexToLine(rawBuffer, i * VERTEX_SIZE, line, 0);
             copyVertexToLine(rawBuffer, (i + 1) * VERTEX_SIZE, line, 1);
+            applyLineDefaults(line, flags);
             line.setShaderBlockId(shaderBlockId);
             line.applyOffset(offsetX, offsetY, offsetZ);
             collected.add(line);
@@ -361,6 +371,7 @@ public final class PrimitiveExtractor {
         final ModelLine closingLine = linePool.getInstance();
         copyVertexToLine(rawBuffer, (vertexCount - 1) * VERTEX_SIZE, closingLine, 0);
         copyVertexToLine(rawBuffer, 0, closingLine, 1);
+        applyLineDefaults(closingLine, flags);
         closingLine.setShaderBlockId(shaderBlockId);
         closingLine.applyOffset(offsetX, offsetY, offsetZ);
         collected.add(closingLine);
@@ -386,6 +397,40 @@ public final class PrimitiveExtractor {
         tri.setColor(0, DEFAULT_COLOR);
         tri.setColor(1, DEFAULT_COLOR);
         tri.setColor(2, DEFAULT_COLOR);
+    }
+
+    /**
+     * The copy-vertex extraction paths used to default only colors when an attribute was absent, unlike
+     * {@code setState} (which also clears lightmap and normals). Pooled instances therefore leaked stale
+     * light/normal data from earlier captures into primitives drawn without those attributes.
+     */
+    private static void applyTriangleDefaults(ModelTriangle tri, CapturingTessellator.Flags flags) {
+        if (!flags.hasColor) setDefaultTriangleColors(tri);
+        if (!flags.hasBrightness) {
+            tri.setLight(0, DEFAULT_LIGHTMAP);
+            tri.setLight(1, DEFAULT_LIGHTMAP);
+            tri.setLight(2, DEFAULT_LIGHTMAP);
+        }
+        if (!flags.hasNormals) {
+            tri.setForgeNormal(0, 0);
+            tri.setForgeNormal(1, 0);
+            tri.setForgeNormal(2, 0);
+        }
+    }
+
+    private static void applyLineDefaults(ModelLine line, CapturingTessellator.Flags flags) {
+        if (!flags.hasColor) {
+            line.setColor(0, DEFAULT_COLOR);
+            line.setColor(1, DEFAULT_COLOR);
+        }
+        if (!flags.hasBrightness) {
+            line.setLight(0, DEFAULT_LIGHTMAP);
+            line.setLight(1, DEFAULT_LIGHTMAP);
+        }
+        if (!flags.hasNormals) {
+            line.setForgeNormal(0, 0);
+            line.setForgeNormal(1, 0);
+        }
     }
 
     /**
