@@ -37,7 +37,13 @@ public abstract class MixinTextureMap {
                     String.format("textures/%s%s", location.getResourcePath(), ".png"));
         }
 
+        // A top-level texture path has no '/', so split yields a single element; indexing [1] would crash.
         var path = location.getResourcePath().split("/", 2);
+        if (path.length < 2) {
+            return new ResourceLocation(
+                    location.getResourceDomain(),
+                    String.format("textures/mipmaps/%s.%d%s", path[0], mipId, ".png"));
+        }
         return new ResourceLocation(
                 location.getResourceDomain(),
                 String.format("textures/%s/mipmaps/%s.%d%s", path[0], path[1], mipId, ".png"));

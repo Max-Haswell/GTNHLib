@@ -179,7 +179,11 @@ public final class CCWavefrontBuilder {
     }
 
     private void parseVTN(String[] tokens, int i, int lineCount) throws ModelFormatException {
-        fastSplit(tokens[i], '/', 0, subTokenBuffer);
+        // Guard the split count: without it, a token lacking parts reuses the previous token's stale sub-indices.
+        if (fastSplit(tokens[i], '/', 0, subTokenBuffer) < 3) {
+            throw new ModelFormatException(
+                    "Face entry '" + tokens[i] + "' at line " + lineCount + " is not in v/vt/vn form");
+        }
 
         currentModel.vertices.add(this.vertices.get(resolveIndex(subTokenBuffer[0], this.vertices.size(), lineCount)));
         currentModel.texCoords
@@ -188,7 +192,10 @@ public final class CCWavefrontBuilder {
     }
 
     private void parseVT(String[] tokens, int i, int lineCount) throws ModelFormatException {
-        fastSplit(tokens[i], '/', 0, subTokenBuffer);
+        if (fastSplit(tokens[i], '/', 0, subTokenBuffer) < 2) {
+            throw new ModelFormatException(
+                    "Face entry '" + tokens[i] + "' at line " + lineCount + " is not in v/vt form");
+        }
 
         currentModel.vertices.add(this.vertices.get(resolveIndex(subTokenBuffer[0], this.vertices.size(), lineCount)));
         currentModel.texCoords
@@ -198,6 +205,10 @@ public final class CCWavefrontBuilder {
     private void parseVN(String[] tokens, int i, int lineCount) throws ModelFormatException {
         final String token = tokens[i];
         final int index = token.indexOf("//");
+        if (index <= 0) {
+            throw new ModelFormatException(
+                    "Face entry '" + token + "' at line " + lineCount + " is not in v//vn form");
+        }
 
         currentModel.vertices
                 .add(this.vertices.get(resolveIndex(token.substring(0, index), this.vertices.size(), lineCount)));

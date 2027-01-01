@@ -125,9 +125,11 @@ public final class LoreHandler implements IResourceManagerReloadListener {
             try {
                 int weight = Integer.parseInt(weightString);
 
-                if (weight < 0) {
+                if (weight <= 0) {
+                    // Zero must be clamped too: WeightedRandom.nextInt(totalWeight) throws when every line has
+                    // weight 0, which surfaced as a misleading overflow warning and a null lore line.
                     GTNHLib.LOG.warn(
-                            "\"{}\" has a negative weight ({}). This is not allowed, a weight of 1 will be used instead.",
+                            "\"{}\" has a non-positive weight ({}). This is not allowed, a weight of 1 will be used instead.",
                             weightedText,
                             weight);
                     this.itemWeight = 1;

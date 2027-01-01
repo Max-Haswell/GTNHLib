@@ -166,7 +166,8 @@ public interface BlockState extends AutoCloseable, Cloneable {
     /// - All property values are stored as deferred string entries; call [#reify] to resolve them.
     /// - If `pool` is non-null, the returned state is taken from the pool and must be [#close]d.
     ///
-    /// @throws IllegalArgumentException when brackets are missing or mismatched
+    /// @throws IllegalArgumentException when brackets are missing or mismatched, an entry is not
+    ///         `key=value`, or a quoted value is unterminated
     static BlockState fromString(@Nullable BlockStatePool pool, String str) {
         int firstBrace = str.indexOf('[');
         int lastBrace = str.lastIndexOf(']');
@@ -190,11 +191,16 @@ public interface BlockState extends AutoCloseable, Cloneable {
 
         while (!values.isEmpty()) {
             int nextEq = values.indexOf('=');
+            if (nextEq == -1) {
+                throw new IllegalArgumentException(
+                        "Malformed BlockState string (expected key=value entries): " + str);
+            }
 
             String valueName = values.substring(0, nextEq);
             String value;
 
-            if (values.charAt(nextEq + 1) == '"') {
+            // The value may be empty (entries ending right after '='), so bounds-check before charAt.
+            if (nextEq + 1 < values.length() && values.charAt(nextEq + 1) == '"') {
                 char[] chars = values.substring(nextEq + 2).toCharArray();
 
                 int i = 0;
@@ -213,6 +219,11 @@ public interface BlockState extends AutoCloseable, Cloneable {
                     } else {
                         sb.append(chars[i]);
                     }
+                }
+
+                if (i >= chars.length) {
+                    throw new IllegalArgumentException(
+                            "Malformed BlockState string (unterminated quoted value): " + str);
                 }
 
                 value = sb.toString();

@@ -303,7 +303,12 @@ public final class WavefrontVBOBuilder {
                 String[] subTokens = subTokenBuffer;
                 if (hasTex) {
                     for (int i = 0; i < length; i++) {
-                        fastSplit(tokens[i], '/', 0, subTokens);
+                        // Format is detected from tokens[0] only; a later token without '/' would leave
+                        // subTokens[1] holding the previous token's UV index (silently wrong texture coords).
+                        if (fastSplit(tokens[i], '/', 0, subTokens) < 2) {
+                            throw new ModelFormatException(
+                                    "Face entry '" + tokens[i] + "' at line " + lineCount + " has no texture index");
+                        }
 
                         vertices[i] = this.vertices.get(resolveIndex(subTokens[0], this.vertices.size(), lineCount));
                         textureCoordinates[i] = this.textureCoordinates
@@ -322,6 +327,11 @@ public final class WavefrontVBOBuilder {
                 for (int i = 0; i < length; i++) {
                     final String token = tokens[i];
                     final int index = token.indexOf("//");
+                    if (index <= 0) {
+                        // Format comes from tokens[0]; a token without "//" used to crash in substring(0, -1).
+                        throw new ModelFormatException(
+                                "Face entry '" + token + "' at line " + lineCount + " is not in v//vn form");
+                    }
 
                     vertices[i] = this.vertices
                             .get(resolveIndex(token.substring(0, index), this.vertices.size(), lineCount));
