@@ -34,12 +34,22 @@ public abstract class MixinWavefrontObject implements IModelCustomExt {
         }
         if (this.vertexBuffer != null) {
             this.vertexBuffer.delete();
+            // Forget the deleted VAO now: if the rebuild below fails, renderAllVBO must retry the rebuild
+            // instead of rendering a deleted buffer through the stale reference.
+            this.vertexBuffer = null;
         }
         final DirectTessellator tess = TessellatorManager
                 .startCapturingDirect(DefaultVertexFormat.POSITION_TEXTURE_NORMAL);
-        tess.startDrawing(currentGroupObject.glDrawingMode);
-        tessellateAll(tess);
-
+        try {
+            tess.startDrawing(currentGroupObject.glDrawingMode);
+            tessellateAll(tess);
+        } catch (RuntimeException | Error e) {
+            // Pop the capture so a failed tessellation doesn't leave the manager's direct stack unbalanced.
+            TessellatorManager.stopCapturingDirect();
+            throw e;
+        }
+        // Outside the try on purpose: stopCapturingDirectToVBO pops the capture in its own finally if the
+        // upload fails, so popping here as well would unbalance an outer capture.
         this.vertexBuffer = DirectTessellator.stopCapturingToVBO(VertexBufferType.IMMUTABLE);
     }
 

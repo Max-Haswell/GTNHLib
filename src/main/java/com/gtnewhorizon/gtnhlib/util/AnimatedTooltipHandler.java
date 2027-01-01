@@ -107,7 +107,10 @@ public class AnimatedTooltipHandler {
             int offset = (int) ((System.currentTimeMillis() / finalDelay) % formattingArray.length);
             for (int i = 0; i < text.length(); i++) {
                 char c = text.charAt(i);
-                int indexColorArray = (i * finalPosstep + formattingArray.length - offset) % formattingArray.length;
+                // long math: i * finalPosstep overflows int for large posstep/long text, making the modulo
+                // negative and the array index crash. The values are non-negative here, so % stays in range.
+                int indexColorArray = (int) (((long) i * finalPosstep + formattingArray.length - offset)
+                        % formattingArray.length);
                 sb.append(formattingArray[indexColorArray]);
                 sb.append(c);
             }

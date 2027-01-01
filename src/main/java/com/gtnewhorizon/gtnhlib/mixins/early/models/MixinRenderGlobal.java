@@ -40,8 +40,10 @@ public class MixinRenderGlobal {
             @Local(name = "d1") double y, @Local(name = "d2") double z) {
         if (!((BlockModelInfo) block).nhlib$isModeled()) return;
 
-        this.renderEngine
-                .bindTexture(testCrackTexture ? ALT_CRACK_TEX : BLOCK_CRACK_TEXS[progress.getPartialBlockDamage()]);
+        // Modulo mirrors vanilla's stage cycling and guards the 10-entry array: the damage stage arrives in a
+        // packet byte, so a buggy/hostile server can send values far past 9 (DestroyBlockProgress doesn't clamp).
+        int crackStage = Math.floorMod(progress.getPartialBlockDamage(), BLOCK_CRACK_TEXS.length);
+        this.renderEngine.bindTexture(testCrackTexture ? ALT_CRACK_TEX : BLOCK_CRACK_TEXS[crackStage]);
         tessellator.draw();
 
         this.renderEngine.bindTexture(TextureMap.locationBlocksTexture);

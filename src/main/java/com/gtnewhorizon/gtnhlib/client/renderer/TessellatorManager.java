@@ -391,9 +391,13 @@ public class TessellatorManager {
     public static IVertexArrayObject stopCapturingDirectToVBO(VertexBufferType bufferType) {
         if (!hasDirectTessellator()) throw new IllegalStateException("Tried to stop capturing when not capturing!");
         final DirectTessellator tessellator = getDirectTessellator();
-        final IVertexArrayObject vbo = tessellator.uploadToVBO(bufferType);
-        stopCapturingDirect();
-        return vbo;
+        try {
+            return tessellator.uploadToVBO(bufferType);
+        } finally {
+            // Pop even when the upload fails (e.g. an empty capture with no vertex format yet, NPEing in
+            // uploadToVBO): the old code left directTessellatorIndex advanced, corrupting every later capture.
+            stopCapturingDirect();
+        }
     }
 
     /**

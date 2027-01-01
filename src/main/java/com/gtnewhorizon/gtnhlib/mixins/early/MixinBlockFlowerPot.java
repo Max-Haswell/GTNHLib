@@ -42,7 +42,11 @@ public abstract class MixinBlockFlowerPot {
 
         if (customDrop != null) {
             ArrayList<ItemStack> drops = cir.getReturnValue();
-            drops.remove(drops.size() - 1);
+            // Vanilla always adds the pot item, so the list is non-empty on the vanilla path; guard anyway so a
+            // third-party mixin that empties the drops can't turn this into remove(-1).
+            if (!drops.isEmpty()) {
+                drops.remove(drops.size() - 1);
+            }
             drops.add(customDrop);
             cir.setReturnValue(drops);
         }
