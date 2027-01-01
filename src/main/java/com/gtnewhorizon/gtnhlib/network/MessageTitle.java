@@ -148,7 +148,10 @@ public class MessageTitle implements IPacket {
     private static IChatComponent deserialize(String json) {
         if (json == null || json.isEmpty()) return new ChatComponentText("");
         try {
-            return IChatComponent.Serializer.func_150699_a(json);
+            // The serializer returns null for JSON "null" without throwing; normalize so callers never store a
+            // null component (setTitle(null) would start the title timer with nothing to render).
+            IChatComponent parsed = IChatComponent.Serializer.func_150699_a(json);
+            return parsed != null ? parsed : new ChatComponentText("");
         } catch (Exception e) {
             return new ChatComponentText(json);
         }

@@ -26,7 +26,9 @@ public class AnimatedTexture {
             BufferedImage image = TextureLoader.getBufferedImage(resource);
             this.metadata = new SpriteAnimationMetadata(resource, image);
             this.texture = TextureLoader.createBindTexture(GL11.GL_RGBA, GL12.GL_BGRA, image);
-            heightUnit = 1f / (image.getHeight() / image.getWidth());
+            // Integer h/w is 0 for a sprite wider than tall, making heightUnit Infinity and every V coordinate
+            // NaN. Clamp like SpriteAnimationMetadata does for its frame count.
+            heightUnit = 1f / Math.max(1, image.getHeight() / image.getWidth());
 
         } catch (IOException e) {
             throw new RuntimeException("Failed to load animated texture " + resourceLocation, e);
