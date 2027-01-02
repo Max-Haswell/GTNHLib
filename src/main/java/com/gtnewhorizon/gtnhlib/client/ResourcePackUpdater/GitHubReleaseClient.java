@@ -16,6 +16,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
 
 final class GitHubReleaseClient {
 
@@ -163,25 +164,39 @@ final class GitHubReleaseClient {
         }
     }
 
+    // The "optional" helpers must tolerate type mismatches in API responses: a single oddly-typed field used to
+    // throw a raw Gson IllegalStateException, failing the whole fetch and triggering the failure cooldown.
     private static String readOptionalString(JsonObject obj, String field) {
-        if (!obj.has(field) || obj.get(field).isJsonNull()) {
+        if (!obj.has(field) || !obj.get(field).isJsonPrimitive()) {
             return null;
         }
         return obj.get(field).getAsString();
     }
 
     private static int readOptionalInt(JsonObject obj, String field, int def) {
-        if (!obj.has(field) || obj.get(field).isJsonNull()) {
+        if (!obj.has(field) || !obj.get(field).isJsonPrimitive()) {
             return def;
         }
-        return obj.get(field).getAsInt();
+        JsonPrimitive primitive = obj.get(field).getAsJsonPrimitive();
+        if (primitive.isNumber()) return primitive.getAsInt();
+        if (primitive.isString()) {
+            try {
+                return Integer.parseInt(primitive.getAsString().trim());
+            } catch (NumberFormatException ignored) {
+                return def;
+            }
+        }
+        return def;
     }
 
     private static boolean readOptionalBoolean(JsonObject obj, String field, boolean def) {
-        if (!obj.has(field) || obj.get(field).isJsonNull()) {
+        if (!obj.has(field) || !obj.get(field).isJsonPrimitive()) {
             return def;
         }
-        return obj.get(field).getAsBoolean();
+        JsonPrimitive primitive = obj.get(field).getAsJsonPrimitive();
+        if (primitive.isBoolean()) return primitive.getAsBoolean();
+        if (primitive.isString()) return Boolean.parseBoolean(primitive.getAsString());
+        return def;
     }
 
     private static int compareDesc(String a, String b) {
