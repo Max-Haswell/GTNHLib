@@ -39,6 +39,8 @@ public record GuiView(ScreenType type, UUID currentTeam) {
     }
 
     public static GuiView deepCopyOf(GuiView value) {
+        // GuiViewSyncValue.createDeepCopyOf forwards whatever the supplier holds, null included.
+        if (value == null) return null;
         return new GuiView(value.type, value.currentTeam);
     }
 
@@ -46,6 +48,13 @@ public record GuiView(ScreenType type, UUID currentTeam) {
     public boolean equals(Object o) {
         if (!(o instanceof GuiView guiView)) return false;
         return type == guiView.type && Objects.equals(currentTeam, guiView.currentTeam);
+    }
+
+    @Override
+    public int hashCode() {
+        // equals was overridden without hashCode (unlike sibling DisplayItem): equal views hashed by identity,
+        // which breaks any hash-based collection or dedup a consumer puts them in.
+        return Objects.hash(type, currentTeam);
     }
 
 }
