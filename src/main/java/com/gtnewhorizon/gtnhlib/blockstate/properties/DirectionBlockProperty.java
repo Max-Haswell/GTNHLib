@@ -58,13 +58,13 @@ public interface DirectionBlockProperty extends BlockProperty<ForgeDirection>, T
 
     @Override
     default String stringify(ForgeDirection value) {
-        return value.name().toLowerCase();
+        return value.name().toLowerCase(java.util.Locale.ROOT);
     }
 
     @Override
     default ForgeDirection parse(String text) throws InvalidPropertyTextException {
         try {
-            return ForgeDirection.valueOf(text.toUpperCase());
+            return ForgeDirection.valueOf(text.toUpperCase(java.util.Locale.ROOT));
         } catch (IllegalArgumentException e) {
             throw new InvalidPropertyTextException("Invalid ForgeDirection", e);
         }

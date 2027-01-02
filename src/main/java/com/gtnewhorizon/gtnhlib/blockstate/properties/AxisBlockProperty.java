@@ -42,13 +42,13 @@ public interface AxisBlockProperty extends BlockProperty<Axis>, TransformablePro
 
     @Override
     default String stringify(Axis value) {
-        return value.name().toLowerCase();
+        return value.name().toLowerCase(java.util.Locale.ROOT);
     }
 
     @Override
     default Axis parse(String text) throws InvalidPropertyTextException {
         try {
-            return Axis.valueOf(text.toUpperCase());
+            return Axis.valueOf(text.toUpperCase(java.util.Locale.ROOT));
         } catch (IllegalArgumentException e) {
             throw new InvalidPropertyTextException("Invalid Axis", e);
         }

@@ -44,13 +44,13 @@ public interface OrientationBlockProperty extends BlockProperty<Orientation>, Tr
 
     @Override
     default String stringify(Orientation value) {
-        return value.name().toLowerCase();
+        return value.name().toLowerCase(java.util.Locale.ROOT);
     }
 
     @Override
     default Orientation parse(String text) throws InvalidPropertyTextException {
         try {
-            return Orientation.valueOf(text.toUpperCase());
+            return Orientation.valueOf(text.toUpperCase(java.util.Locale.ROOT));
         } catch (IllegalArgumentException e) {
             throw new InvalidPropertyTextException("Invalid Orientation", e);
         }
