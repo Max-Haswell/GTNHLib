@@ -36,6 +36,8 @@ public class AnimatedTexture {
     }
 
     private void checkUpdateTexture() {
+        // thePlayer is null outside a world (main menu, loading); rendering then must not NPE, just skip the update.
+        if (Minecraft.getMinecraft().thePlayer == null) return;
         if (lastTextureUpdate != Minecraft.getMinecraft().thePlayer.ticksExisted) {
             lastTextureUpdate = Minecraft.getMinecraft().thePlayer.ticksExisted;
             metadata.updateAnimation();

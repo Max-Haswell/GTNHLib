@@ -2,10 +2,10 @@ package com.gtnewhorizon.gtnhlib.client.renderer.shader;
 
 import java.io.File;
 import java.nio.file.*;
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.launchwrapper.Launch;
@@ -28,7 +28,9 @@ public class AutoShaderUpdater {
     private static AutoShaderUpdater instance;
 
     private WatchService watchService;
-    private final List<ListeningShader> listeningShaders = new ArrayList<>();
+    // Written by registerShaderReload (main thread) and iterated by the watcher thread: a plain ArrayList can
+    // throw ConcurrentModificationException there, which the watch loop treats as fatal and stops watching.
+    private final List<ListeningShader> listeningShaders = new CopyOnWriteArrayList<>();
     private final Set<Path> watchedPaths = new HashSet<>();
 
     public static AutoShaderUpdater getInstance() {
