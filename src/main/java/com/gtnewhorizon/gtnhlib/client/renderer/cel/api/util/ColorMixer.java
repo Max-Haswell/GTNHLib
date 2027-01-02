@@ -17,6 +17,9 @@ public class ColorMixer {
      * @return The mixed color in packed 32-bit format
      */
     public static int mix(int aColor, int bColor, float ratio) {
+        // Out-of-contract ratios used to wrap channels modulo 256 (e.g. ratio 2 mixing toward a gives 254-ish
+        // components); clamp to the documented 0..1 range instead.
+        ratio = Math.max(0.0f, Math.min(1.0f, ratio));
         int aRatio = (int) (256 * ratio); // int(ratio)
         int bRatio = 256 - aRatio; // int(1.0 - ratio)
 

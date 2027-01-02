@@ -29,7 +29,11 @@ public interface ColorU8 {
      * @return The integer component of the floating point value in 0..255 range
      */
     static int normalizedFloatToByte(float value) {
-        return (int) (value * COMPONENT_RANGE) & COMPONENT_MASK;
+        // Clamp instead of masking: masking silently wraps out-of-contract inputs (2.0 -> 254, -0.5 -> 129),
+        // producing a plausible but wrong color instead of the nearest endpoint.
+        int component = (int) (value * COMPONENT_RANGE);
+        if (component < 0) return 0;
+        return Math.min(component, COMPONENT_MASK);
     }
 
     /**
