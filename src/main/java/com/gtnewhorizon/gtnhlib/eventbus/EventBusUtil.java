@@ -1,5 +1,6 @@
 package com.gtnewhorizon.gtnhlib.eventbus;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -64,7 +65,11 @@ public final class EventBusUtil {
                 }
             }
 
-            ModContainer mod = data.getCandidate().getContainedMods().get(0);
+            // A candidate without any contained mod (e.g. a library jar picked up by the scan) has no phase to
+            // register into; get(0) would crash mod loading instead of just skipping the class.
+            List<ModContainer> containedMods = data.getCandidate().getContainedMods();
+            if (containedMods.isEmpty()) continue;
+            ModContainer mod = containedMods.get(0);
             if (excludedClasses.contains(className)) continue;
 
             phase.getModClassesForPhase().computeIfAbsent(mod, k -> new ObjectOpenHashSet<>()).add(className);
